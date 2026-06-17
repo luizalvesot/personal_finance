@@ -1,0 +1,54 @@
+services:
+  pf-backend:
+    build:
+      context: ../../bases/backend
+    container_name: pf-backend
+    restart: unless-stopped
+    volumes:
+      - ./backend:/var/www/html
+    environment:
+      APP_NAME: "Finanças Pessoais"
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_URL: http://localhost
+      APP_TIMEZONE: America/Sao_Paulo
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: financas
+      DB_USERNAME: local_app
+      DB_PASSWORD: "Dodgef80206"
+      SANCTUM_STATEFUL_DOMAINS: localhost:5173
+      FRONTEND_URL: http://localhost:5173
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.pf-backend.rule=Host(`localhost`) && PathPrefix(`/api`)"
+      - "traefik.http.routers.pf-backend.entrypoints=web"
+      - "traefik.http.services.pf-backend.loadbalancer.server.port=8000"
+    networks:
+      - proxy_net
+
+  pf-frontend:
+    build:
+      context: ../../bases/frontend
+    container_name: pf-frontend
+    restart: unless-stopped
+    volumes:
+      - ./frontend:/app
+      - pf_node_modules:/app/node_modules
+    depends_on:
+      - pf-backend
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.pf-frontend.rule=Host(`localhost`)"
+      - "traefik.http.routers.pf-frontend.entrypoints=web"
+      - "traefik.http.services.pf-frontend.loadbalancer.server.port=5173"
+    networks:
+      - proxy_net
+
+networks:
+  proxy_net:
+    external: true
+
+volumes:
+  pf_node_modules:

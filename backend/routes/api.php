@@ -1,0 +1,67 @@
+<?php
+
+use App\Http\Controllers\Api\AccountController;
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BankController;
+use App\Http\Controllers\Api\BudgetController;
+use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\CreditCardController;
+use App\Http\Controllers\Api\GoalController;
+use App\Http\Controllers\Api\RecurringTransactionController;
+use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\TransactionController;
+use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\UserPreferenceController;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('auth')->group(function () {
+    Route::post('register', [AuthController::class, 'register']);
+    Route::post('login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+    Route::post('forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:5,1');
+    Route::post('reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1');
+
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::post('logout', [AuthController::class, 'logout']);
+        Route::get('me', [AuthController::class, 'me']);
+    });
+});
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('banks', [BankController::class, 'index']);
+
+    Route::apiResource('accounts', AccountController::class);
+    Route::apiResource('credit-cards', CreditCardController::class);
+    Route::apiResource('categories', CategoryController::class);
+
+    Route::get('transactions/suggest-category', [TransactionController::class, 'suggestCategory']);
+    Route::apiResource('transactions', TransactionController::class);
+
+    Route::apiResource('budgets', BudgetController::class)->only(['index', 'destroy']);
+    Route::put('budgets', [BudgetController::class, 'upsert']);
+
+    Route::apiResource('goals', GoalController::class)->except(['show']);
+
+    Route::post('recurring-transactions/generate-all', [RecurringTransactionController::class, 'generateAll']);
+    Route::post('recurring-transactions/{id}/generate', [RecurringTransactionController::class, 'generate']);
+    Route::get('recurring-transactions', [RecurringTransactionController::class, 'index']);
+    Route::post('recurring-transactions', [RecurringTransactionController::class, 'store']);
+    Route::put('recurring-transactions/{id}', [RecurringTransactionController::class, 'update']);
+    Route::delete('recurring-transactions/{id}', [RecurringTransactionController::class, 'destroy']);
+
+    Route::prefix('user')->group(function () {
+        Route::get('preferences', [UserPreferenceController::class, 'show']);
+        Route::put('preferences', [UserPreferenceController::class, 'update']);
+        Route::put('password', [UserController::class, 'changePassword']);
+    });
+
+    Route::prefix('reports')->group(function () {
+        Route::get('expenses-by-category', [ReportController::class, 'expensesByCategory']);
+        Route::get('balance-by-account',   [ReportController::class, 'balanceByAccount']);
+        Route::get('card-expenses-by-month', [ReportController::class, 'cardExpensesByMonth']);
+        Route::get('card-invoice',         [ReportController::class, 'cardInvoice']);
+        Route::get('income-vs-expenses',   [ReportController::class, 'incomeVsExpenses']);
+        Route::get('patrimony-evolution',  [ReportController::class, 'patrimonyEvolution']);
+        Route::get('category-comparison',  [ReportController::class, 'categoryComparison']);
+        Route::get('upcoming-invoices',    [ReportController::class, 'upcomingInvoices']);
+    });
+});

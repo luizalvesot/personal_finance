@@ -1,0 +1,256 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\CreditCard;
+use Carbon\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+class ReportService
+{
+    public function expensesByCategory(int $userId, string $startDate, string $endDate): Collection
+    {
+        return DB::table('transactions as t')
+            ->join('categories as c', 't.category_id', '=', 'c.id')
+            ->where('t.type', 'expense')
+            ->where('t.user_id', $userId)
+            ->whereBetween('t.transaction_date', [$startDate, $endDate])
+            ->groupBy('c.id', 'c.name', 'c.color')
+            ->orderByDesc('total')
+            ->select('c.name', 'c.color', DB::raw('SUM(t.amount) AS total'))
+            ->get();
+    }
+
+    public function balanceByAccount(int $userId): Collection
+    {
+        return DB::table('accounts as a')
+            ->leftJoin('transactions as t', 't.account_id', '=', 'a.id')
+            ->where('a.user_id', $userId)
+            ->whereNull('a.deleted_at')
+            ->groupBy('a.id', 'a.name', 'a.initial_balance')
+            ->select(
+                'a.id',
+                'a.name',
+                'a.initial_balance',
+                DB::raw("
+                    a.initial_balance
+                    + COALESCE(SUM(CASE WHEN t.type = 'income' THEN t.amount ELSE 0 END), 0)
+                    - COALESCE(SUM(CASE WHEN t.type = 'expense' THEN t.amount ELSE 0 END), 0)
+                    AS current_balance
+                ")
+            )
+            ->get();
+    }
+
+    public function cardExpensesByMonth(int $userId, ?int $creditCardId = null): Collection
+    {
+        $query = DB::table('transactions as t')
+            ->join('credit_cards as cc', 't.credit_card_id', '=', 'cc.id')
+            ->where('t.user_id', $userId)
+            ->whereNotNull('t.credit_card_id');
+
+        if ($creditCardId) {
+            $query->where('t.credit_card_id', $creditCardId);
+        }
+
+        return $query
+            ->groupBy('cc.id', 'cc.name', 'mes_fatura')
+            ->orderByDesc('mes_fatura')
+            ->select(
+                'cc.id',
+                'cc.name',
+                DB::raw("
+                    CASE
+                        WHEN EXTRACT(DAY FROM t.transaction_date)::int <= cc.closing_day
+                        THEN TO_CHAR(t.transaction_date, 'YYYY-MM')
+                        ELSE TO_CHAR(t.transaction_date + INTERVAL '1 month', 'YYYY-MM')
+                    END AS mes_fatura
+                "),
+                DB::raw('SUM(t.amount) AS total')
+            )
+            ->get()
+            ->map(fn ($row) => (object) [
+                'id'    => $row->id,
+                'name'  => $row->name,
+                'mes'   => $row->mes_fatura,
+                'total' => $row->total,
+            ]);
+    }
+
+    public function cardInvoice(int $userId, int $creditCardId, string $month): array
+    {
+        $card = CreditCard::where('user_id', $userId)->findOrFail($creditCardId);
+
+        [$year, $monthNum] = array_map('intval', explode('-', $month));
+
+        $lastDayOfMonth    = Carbon::createFromDate($year, $monthNum)->endOfMonth()->day;
+        $effectiveClosing  = min($card->closing_day, $lastDayOfMonth);
+        $endDate           = Carbon::createFromDate($year, $monthNum, $effectiveClosing);
+
+        $prevMonth         = Carbon::createFromDate($year, $monthNum, 1)->subMonth();
+        $lastDayOfPrev     = $prevMonth->endOfMonth()->day;
+        $effectivePrevClose = min($card->closing_day, $lastDayOfPrev);
+        $startDate         = Carbon::createFromDate($prevMonth->year, $prevMonth->month, $effectivePrevClose)->addDay();
+
+        $transactions = DB::table('transactions as t')
+            ->join('categories as c', 't.category_id', '=', 'c.id')
+            ->where('t.credit_card_id', $creditCardId)
+            ->whereBetween('t.transaction_date', [$startDate->toDateString(), $endDate->toDateString()])
+            ->orderBy('t.transaction_date', 'desc')
+            ->select('t.description', 't.amount', 't.transaction_date', 'c.name as category')
+            ->get();
+
+        return [
+            'period' => [
+                'start' => $startDate->toDateString(),
+                'end'   => $endDate->toDateString(),
+            ],
+            'total'        => $transactions->sum('amount'),
+            'transactions' => $transactions,
+        ];
+    }
+
+    public function incomeVsExpenses(int $userId, string $startDate, string $endDate): Collection
+    {
+        return DB::table('transactions as t')
+            ->leftJoin('credit_cards as cc', 't.credit_card_id', '=', 'cc.id')
+            ->where('t.user_id', $userId)
+            ->whereBetween('t.transaction_date', [$startDate, $endDate])
+            ->groupBy('mes')
+            ->orderBy('mes')
+            ->select(
+                DB::raw("
+                    CASE
+                        WHEN t.credit_card_id IS NOT NULL
+                             AND EXTRACT(DAY FROM t.transaction_date)::int > cc.closing_day
+                        THEN TO_CHAR(t.transaction_date + INTERVAL '1 month', 'YYYY-MM')
+                        ELSE TO_CHAR(t.transaction_date, 'YYYY-MM')
+                    END AS mes
+                "),
+                DB::raw("SUM(CASE WHEN t.type = 'income' THEN t.amount ELSE 0 END) AS receitas"),
+                DB::raw("SUM(CASE WHEN t.type = 'expense' THEN t.amount ELSE 0 END) AS despesas")
+            )
+            ->get();
+    }
+
+    public function patrimonyEvolution(int $userId): Collection
+    {
+        $initialBalance = (float) DB::table('accounts')
+            ->where('user_id', $userId)
+            ->whereNull('deleted_at')
+            ->sum('initial_balance');
+
+        $monthlyFlows = DB::table('transactions')
+            ->where('user_id', $userId)
+            ->whereNotNull('account_id')
+            ->groupBy('mes')
+            ->orderBy('mes')
+            ->select(
+                DB::raw("TO_CHAR(transaction_date, 'YYYY-MM') AS mes"),
+                DB::raw("SUM(CASE WHEN type = 'income' THEN amount ELSE -amount END) AS net_flow")
+            )
+            ->get();
+
+        $cumulative = $initialBalance;
+
+        return $monthlyFlows->map(function ($row) use (&$cumulative) {
+            $cumulative += (float) $row->net_flow;
+            return (object) [
+                'mes'   => $row->mes,
+                'saldo' => round($cumulative, 2),
+            ];
+        });
+    }
+
+    public function categoryComparison(int $userId, string $month1, string $month2): Collection
+    {
+        $buildQuery = function (string $month) use ($userId): \Illuminate\Support\Collection {
+            return DB::table('transactions as t')
+                ->join('categories as c', 't.category_id', '=', 'c.id')
+                ->where('t.user_id', $userId)
+                ->where('t.type', 'expense')
+                ->whereBetween('t.transaction_date', [
+                    $month . '-01',
+                    Carbon::createFromFormat('Y-m', $month)->endOfMonth()->toDateString(),
+                ])
+                ->groupBy('c.id', 'c.name', 'c.color')
+                ->select('c.id', 'c.name', 'c.color', DB::raw('SUM(t.amount) AS total'))
+                ->get()
+                ->keyBy('id');
+        };
+
+        $q1 = $buildQuery($month1);
+        $q2 = $buildQuery($month2);
+
+        $allIds = $q1->keys()->merge($q2->keys())->unique();
+
+        return $allIds->map(function ($id) use ($q1, $q2) {
+            $cat = $q1->get($id) ?? $q2->get($id);
+            return (object) [
+                'name'   => $cat->name,
+                'color'  => $cat->color,
+                'total1' => (float) ($q1->get($id)?->total ?? 0),
+                'total2' => (float) ($q2->get($id)?->total ?? 0),
+            ];
+        })
+        ->sortByDesc(fn ($item) => $item->total1 + $item->total2)
+        ->values();
+    }
+
+    public function upcomingInvoices(int $userId): Collection
+    {
+        $cards    = CreditCard::where('user_id', $userId)->get();
+        $today    = Carbon::today();
+        $upcoming = collect();
+
+        foreach ($cards as $card) {
+            $dueDay        = min($card->due_day, $today->daysInMonth);
+            $dueThisMonth  = Carbon::createFromDate($today->year, $today->month, $dueDay);
+            $dueDate       = $dueThisMonth->gte($today)
+                ? $dueThisMonth->copy()
+                : $dueThisMonth->copy()->addMonthNoOverflow();
+
+            $daysUntilDue = (int) $today->diffInDays($dueDate, false);
+
+            if ($daysUntilDue < 0 || $daysUntilDue > 7) {
+                continue;
+            }
+
+            // The billing cycle that's being paid:
+            // closing_day < due_day → closes and is due in same calendar month
+            // closing_day >= due_day → closes in previous month, due this month
+            $invoiceMonth = ($card->closing_day < $card->due_day)
+                ? $dueDate->format('Y-m')
+                : Carbon::createFromDate($dueDate->year, $dueDate->month, 1)
+                    ->subMonthNoOverflow()
+                    ->format('Y-m');
+
+            $total = DB::table('transactions as t')
+                ->join('credit_cards as cc', 't.credit_card_id', '=', 'cc.id')
+                ->where('t.credit_card_id', $card->id)
+                ->where('t.user_id', $userId)
+                ->where('t.type', 'expense')
+                ->whereRaw(
+                    "CASE
+                        WHEN EXTRACT(DAY FROM t.transaction_date)::int <= cc.closing_day
+                        THEN TO_CHAR(t.transaction_date, 'YYYY-MM')
+                        ELSE TO_CHAR(t.transaction_date + INTERVAL '1 month', 'YYYY-MM')
+                    END = ?",
+                    [$invoiceMonth]
+                )
+                ->sum('t.amount');
+
+            $upcoming->push((object) [
+                'id'             => $card->id,
+                'name'           => $card->name,
+                'due_date'       => $dueDate->toDateString(),
+                'days_until_due' => $daysUntilDue,
+                'invoice_month'  => $invoiceMonth,
+                'invoice_total'  => round((float) $total, 2),
+            ]);
+        }
+
+        return $upcoming->sortBy('due_date')->values();
+    }
+}
