@@ -9,7 +9,7 @@ services:
     environment:
       APP_NAME: "Finanças Pessoais"
       APP_ENV: production
-      APP_DEBUG: "false"
+      APP_DEBUG: "true"
       APP_URL: https://personalfinance.tec.br
       APP_TIMEZONE: America/Sao_Paulo
       DB_CONNECTION: pgsql
