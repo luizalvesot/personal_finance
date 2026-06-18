@@ -12,6 +12,7 @@ export default defineConfig({
   server: {
     host: '0.0.0.0',
     port: 5173,
+    allowedHosts: ['personalfinance.tec.br'],
     proxy: {
       '/api': {
         target: 'http://pf-backend:8000',
