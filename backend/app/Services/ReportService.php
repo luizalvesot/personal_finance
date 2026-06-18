@@ -241,6 +241,12 @@ class ReportService
                 )
                 ->sum('t.amount');
 
+            $payment = DB::table('card_invoice_payments')
+                ->where('user_id', $userId)
+                ->where('credit_card_id', $card->id)
+                ->where('invoice_month', $invoiceMonth)
+                ->first();
+
             $upcoming->push((object) [
                 'id'             => $card->id,
                 'name'           => $card->name,
@@ -248,6 +254,8 @@ class ReportService
                 'days_until_due' => $daysUntilDue,
                 'invoice_month'  => $invoiceMonth,
                 'invoice_total'  => round((float) $total, 2),
+                'paid'           => $payment !== null,
+                'payment_id'     => $payment?->id,
             ]);
         }
 

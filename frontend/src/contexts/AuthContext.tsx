@@ -41,14 +41,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     async function restore() {
       if (!stored) { setLoading(false); return }
+      applyToken(stored)
       try {
-        applyToken(stored)
         const { data } = await me()
-        setUser(data.user)
-      } catch {
-        // token inválido ou expirado — descarta
-        sessionStorage.removeItem('auth_token')
-        applyToken(null)
+        setUser(data)
+      } catch (err: unknown) {
+        const status = (err as { response?: { status?: number } })?.response?.status
+        if (status === 401) {
+          // Token inválido ou expirado — descarta
+          applyToken(null)
+        }
+        // Outros erros (rede, 5xx): mantém o token; o interceptor tratará futuros 401
       } finally {
         setLoading(false)
       }

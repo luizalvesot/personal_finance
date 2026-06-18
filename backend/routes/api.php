@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BankController;
 use App\Http\Controllers\Api\BudgetController;
+use App\Http\Controllers\Api\CardInvoicePaymentController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\CreditCardController;
 use App\Http\Controllers\Api\GoalController;
@@ -40,6 +41,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('budgets', [BudgetController::class, 'upsert']);
 
     Route::apiResource('goals', GoalController::class)->except(['show']);
+
+    Route::post('card-invoice-payments', [CardInvoicePaymentController::class, 'store']);
+    Route::delete('card-invoice-payments/{id}', [CardInvoicePaymentController::class, 'destroy']);
 
     Route::post('recurring-transactions/generate-all', [RecurringTransactionController::class, 'generateAll']);
     Route::post('recurring-transactions/{id}/generate', [RecurringTransactionController::class, 'generate']);

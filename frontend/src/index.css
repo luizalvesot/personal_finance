@@ -266,8 +266,10 @@ a:hover { text-decoration: underline }
 .upcoming-list { display: flex; flex-direction: column; gap: 8px }
 .upcoming-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: var(--bg); border-radius: 8px; border: 1px solid var(--border) }
 .upcoming-urgent { border-color: var(--expense-color) }
+.upcoming-paid { border-color: #10b981; opacity: .8 }
 .upcoming-left { display: flex; align-items: flex-start; gap: 8px }
 .upcoming-icon { color: var(--expense-color); margin-top: 2px; flex-shrink: 0 }
+.upcoming-icon-paid { color: #10b981; margin-top: 2px; flex-shrink: 0 }
 .upcoming-urgent .upcoming-icon { color: var(--expense-color) }
 .upcoming-name { font-size: 13px; font-weight: 500 }
 .upcoming-date { font-size: 11px; color: var(--text-muted); margin-top: 2px }

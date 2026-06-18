@@ -8,9 +8,9 @@ services:
       - ./backend:/var/www/html
     environment:
       APP_NAME: "Finanças Pessoais"
-      APP_ENV: local
-      APP_DEBUG: "true"
-      APP_URL: http://localhost
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_URL: https://personalfinance.tec.br
       APP_TIMEZONE: America/Sao_Paulo
       DB_CONNECTION: pgsql
       DB_HOST: postgres
@@ -18,13 +18,18 @@ services:
       DB_DATABASE: financas
       DB_USERNAME: local_app
       DB_PASSWORD: "Dodgef80206"
-      SANCTUM_STATEFUL_DOMAINS: localhost:5173
-      FRONTEND_URL: http://localhost:5173
+      SANCTUM_STATEFUL_DOMAINS: personalfinance.tec.br
+      FRONTEND_URL: https://personalfinance.tec.br
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.pf-backend.rule=Host(`localhost`) && PathPrefix(`/api`)"
-      - "traefik.http.routers.pf-backend.entrypoints=web"
+      - "traefik.http.routers.pf-backend.rule=Host(`personalfinance.tec.br`) && PathPrefix(`/api`)"
+      - "traefik.http.routers.pf-backend.entrypoints=websecure"
+      - "traefik.http.routers.pf-backend.tls.certresolver=le"
       - "traefik.http.services.pf-backend.loadbalancer.server.port=8000"
+      # Redirect HTTP → HTTPS
+      - "traefik.http.routers.pf-backend-http.rule=Host(`personalfinance.tec.br`) && PathPrefix(`/api`)"
+      - "traefik.http.routers.pf-backend-http.entrypoints=web"
+      - "traefik.http.routers.pf-backend-http.middlewares=redirect-https@docker"
     networks:
       - proxy_net
 
@@ -40,9 +45,17 @@ services:
       - pf-backend
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.pf-frontend.rule=Host(`localhost`)"
-      - "traefik.http.routers.pf-frontend.entrypoints=web"
+      - "traefik.http.routers.pf-frontend.rule=Host(`personalfinance.tec.br`)"
+      - "traefik.http.routers.pf-frontend.entrypoints=websecure"
+      - "traefik.http.routers.pf-frontend.tls.certresolver=le"
       - "traefik.http.services.pf-frontend.loadbalancer.server.port=5173"
+      # Redirect HTTP → HTTPS
+      - "traefik.http.routers.pf-frontend-http.rule=Host(`personalfinance.tec.br`)"
+      - "traefik.http.routers.pf-frontend-http.entrypoints=web"
+      - "traefik.http.routers.pf-frontend-http.middlewares=redirect-https@docker"
+      # Definição do middleware (pode ser em qualquer container)
+      - "traefik.http.middlewares.redirect-https.redirectscheme.scheme=https"
+      - "traefik.http.middlewares.redirect-https.redirectscheme.permanent=true"
     networks:
       - proxy_net
 

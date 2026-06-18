@@ -126,6 +126,8 @@ export interface UpcomingInvoice {
   days_until_due: number
   invoice_month: string
   invoice_total: number
+  paid: boolean
+  payment_id: number | null
 }
 
 export interface BudgetStatus {
