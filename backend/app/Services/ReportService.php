@@ -248,11 +248,8 @@ class ReportService
                 ->where('invoice_month', $invoiceMonth)
                 ->first();
 
-            // Skip overdue invoices that are not paid; keep paid ones up to 7 days after due
-            if ($daysUntilDue < 0 && $payment === null) {
-                continue;
-            }
-            if ($daysUntilDue < -7) {
+            // Hide invoices more than 15 days past due
+            if ($daysUntilDue < -15) {
                 continue;
             }
 
