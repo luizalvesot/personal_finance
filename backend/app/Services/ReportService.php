@@ -205,64 +205,66 @@ class ReportService
         $upcoming = collect();
 
         foreach ($cards as $card) {
-            $dueDay        = min($card->due_day, $today->daysInMonth);
-            $dueThisMonth  = Carbon::createFromDate($today->year, $today->month, $dueDay);
-            $dueDate       = $dueThisMonth->gte($today)
-                ? $dueThisMonth->copy()
-                : $dueThisMonth->copy()->addMonthNoOverflow();
+            // Check previous, current, and next month's due dates so past-due
+            // invoices within the lookback window are always evaluated.
+            $candidates = [
+                Carbon::createFromDate($today->year, $today->month, 1)->subMonthNoOverflow(),
+                Carbon::createFromDate($today->year, $today->month, 1),
+                Carbon::createFromDate($today->year, $today->month, 1)->addMonthNoOverflow(),
+            ];
 
-            $daysUntilDue = (int) $today->diffInDays($dueDate, false);
+            foreach ($candidates as $monthStart) {
+                $dueDay  = min($card->due_day, $monthStart->daysInMonth);
+                $dueDate = Carbon::createFromDate($monthStart->year, $monthStart->month, $dueDay);
 
-            // Skip if more than 7 days in the future
-            if ($daysUntilDue > 7) {
-                continue;
+                $daysUntilDue = (int) $today->diffInDays($dueDate, false);
+
+                // Window: up to 7 days in the future, up to 15 days in the past
+                if ($daysUntilDue > 7 || $daysUntilDue < -15) {
+                    continue;
+                }
+
+                // The billing cycle that's being paid:
+                // closing_day < due_day → closes and is due in same calendar month
+                // closing_day >= due_day → closes in previous month, due this month
+                $invoiceMonth = ($card->closing_day < $card->due_day)
+                    ? $dueDate->format('Y-m')
+                    : Carbon::createFromDate($dueDate->year, $dueDate->month, 1)
+                        ->subMonthNoOverflow()
+                        ->format('Y-m');
+
+                $total = DB::table('transactions as t')
+                    ->join('credit_cards as cc', 't.credit_card_id', '=', 'cc.id')
+                    ->where('t.credit_card_id', $card->id)
+                    ->where('t.user_id', $userId)
+                    ->where('t.type', 'expense')
+                    ->whereRaw(
+                        "CASE
+                            WHEN EXTRACT(DAY FROM t.transaction_date)::int <= cc.closing_day
+                            THEN TO_CHAR(t.transaction_date, 'YYYY-MM')
+                            ELSE TO_CHAR(t.transaction_date + INTERVAL '1 month', 'YYYY-MM')
+                        END = ?",
+                        [$invoiceMonth]
+                    )
+                    ->sum('t.amount');
+
+                $payment = DB::table('card_invoice_payments')
+                    ->where('user_id', $userId)
+                    ->where('credit_card_id', $card->id)
+                    ->where('invoice_month', $invoiceMonth)
+                    ->first();
+
+                $upcoming->push((object) [
+                    'id'             => $card->id,
+                    'name'           => $card->name,
+                    'due_date'       => $dueDate->toDateString(),
+                    'days_until_due' => $daysUntilDue,
+                    'invoice_month'  => $invoiceMonth,
+                    'invoice_total'  => round((float) $total, 2),
+                    'paid'           => $payment !== null,
+                    'payment_id'     => $payment?->id,
+                ]);
             }
-
-            // The billing cycle that's being paid:
-            // closing_day < due_day → closes and is due in same calendar month
-            // closing_day >= due_day → closes in previous month, due this month
-            $invoiceMonth = ($card->closing_day < $card->due_day)
-                ? $dueDate->format('Y-m')
-                : Carbon::createFromDate($dueDate->year, $dueDate->month, 1)
-                    ->subMonthNoOverflow()
-                    ->format('Y-m');
-
-            $total = DB::table('transactions as t')
-                ->join('credit_cards as cc', 't.credit_card_id', '=', 'cc.id')
-                ->where('t.credit_card_id', $card->id)
-                ->where('t.user_id', $userId)
-                ->where('t.type', 'expense')
-                ->whereRaw(
-                    "CASE
-                        WHEN EXTRACT(DAY FROM t.transaction_date)::int <= cc.closing_day
-                        THEN TO_CHAR(t.transaction_date, 'YYYY-MM')
-                        ELSE TO_CHAR(t.transaction_date + INTERVAL '1 month', 'YYYY-MM')
-                    END = ?",
-                    [$invoiceMonth]
-                )
-                ->sum('t.amount');
-
-            $payment = DB::table('card_invoice_payments')
-                ->where('user_id', $userId)
-                ->where('credit_card_id', $card->id)
-                ->where('invoice_month', $invoiceMonth)
-                ->first();
-
-            // Hide invoices more than 15 days past due
-            if ($daysUntilDue < -15) {
-                continue;
-            }
-
-            $upcoming->push((object) [
-                'id'             => $card->id,
-                'name'           => $card->name,
-                'due_date'       => $dueDate->toDateString(),
-                'days_until_due' => $daysUntilDue,
-                'invoice_month'  => $invoiceMonth,
-                'invoice_total'  => round((float) $total, 2),
-                'paid'           => $payment !== null,
-                'payment_id'     => $payment?->id,
-            ]);
         }
 
         return $upcoming->sortBy('due_date')->values();
