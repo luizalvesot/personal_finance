@@ -188,6 +188,8 @@ export default function Transactions() {
   const activeFilterCount = [filterType, filterPeriod].filter(Boolean).length
 
   const [expandedMonths, setExpandedMonths] = useState<Set<string>>(new Set())
+  const [showPast, setShowPast] = useState(false)
+  const [showFuture, setShowFuture] = useState(false)
 
   function toggleMonth(ym: string) {
     setExpandedMonths((prev) => {
@@ -204,6 +206,10 @@ export default function Transactions() {
     return acc
   }, {})
   const monthKeys = Object.keys(groupedByMonth).sort((a, b) => b.localeCompare(a))
+  const currentMonth = new Date().toISOString().slice(0, 7)
+  const futureKeys = monthKeys.filter((k) => k > currentMonth)
+  const currentKeys = monthKeys.filter((k) => k === currentMonth)
+  const pastKeys = monthKeys.filter((k) => k < currentMonth)
 
   function formatMonthHeader(ym: string) {
     const [y, m] = ym.split('-').map(Number)
@@ -219,6 +225,64 @@ export default function Transactions() {
   const perInstall = form.payment_mode === 'parcelado' && Number(form.amount) > 0 && Number(form.installments) >= 2
     ? Number(form.amount) / Number(form.installments)
     : null
+
+  function renderMonthGroup(ym: string) {
+    const txs = groupedByMonth[ym]
+    const { inc, exp } = monthTotal(txs)
+    const open = expandedMonths.has(ym)
+    return (
+      <div key={ym} className="tx-group">
+        <button className="tx-month-header" onClick={() => toggleMonth(ym)}>
+          <span className="tx-month-left">
+            {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+            <span className="tx-month-label">{formatMonthHeader(ym)}</span>
+            <span className="tx-month-count">{txs.length} {txs.length === 1 ? 'transação' : 'transações'}</span>
+          </span>
+          <span className="tx-month-totals">
+            {inc > 0 && <span className="amount-income">+ {formatCurrency(inc)}</span>}
+            {exp > 0 && <span className="amount-expense">− {formatCurrency(exp)}</span>}
+          </span>
+        </button>
+        {open && (
+          <div className="table-wrapper">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th className="sort-th" onClick={() => handleSort('date')}>Data <SortIcon col="date" /></th>
+                  <th className="sort-th" onClick={() => handleSort('description')}>Descrição <SortIcon col="description" /></th>
+                  <th className="sort-th" onClick={() => handleSort('category')}>Categoria <SortIcon col="category" /></th>
+                  <th className="sort-th" onClick={() => handleSort('account')}>Conta / Cartão <SortIcon col="account" /></th>
+                  <th className="sort-th" onClick={() => handleSort('amount')}>Valor <SortIcon col="amount" /></th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {sortedTxs(txs).map((tx) => (
+                  <tr key={tx.id}>
+                    <td>{tx.transaction_date.slice(8, 10)}/{tx.transaction_date.slice(5, 7)}/{tx.transaction_date.slice(0, 4)}</td>
+                    <td>{tx.description}</td>
+                    <td>
+                      {tx.category && (
+                        <span className="badge" style={{ background: tx.category.color }}>{tx.category.name}</span>
+                      )}
+                    </td>
+                    <td>{tx.account?.name ?? tx.credit_card?.name ?? '—'}</td>
+                    <td className={tx.type === 'income' ? 'amount-income' : 'amount-expense'}>
+                      {tx.type === 'expense' ? '− ' : '+ '}{formatCurrency(Number(tx.amount))}
+                    </td>
+                    <td className="row-actions">
+                      <button className="btn btn-icon" onClick={() => openEdit(tx)}><Pencil size={15} /></button>
+                      <button className="btn btn-icon danger" onClick={() => handleDelete(tx.id)}><Trash2 size={15} /></button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    )
+  }
 
   return (
     <div className="page">
@@ -258,74 +322,45 @@ export default function Transactions() {
       )}
 
       <div className="tx-groups">
-        {monthKeys.map((ym) => {
-          const txs = groupedByMonth[ym]
-          const { inc, exp } = monthTotal(txs)
-          const open = expandedMonths.has(ym)
-          return (
-            <div key={ym} className="tx-group">
-              <button className="tx-month-header" onClick={() => toggleMonth(ym)}>
-                <span className="tx-month-left">
-                  {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-                  <span className="tx-month-label">{formatMonthHeader(ym)}</span>
-                  <span className="tx-month-count">{txs.length} {txs.length === 1 ? 'transação' : 'transações'}</span>
-                </span>
-                <span className="tx-month-totals">
-                  {inc > 0 && <span className="amount-income">+ {formatCurrency(inc)}</span>}
-                  {exp > 0 && <span className="amount-expense">− {formatCurrency(exp)}</span>}
-                </span>
-              </button>
-              {open && <div className="table-wrapper">
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th className="sort-th" onClick={() => handleSort('date')}>
-                        Data <SortIcon col="date" />
-                      </th>
-                      <th className="sort-th" onClick={() => handleSort('description')}>
-                        Descrição <SortIcon col="description" />
-                      </th>
-                      <th className="sort-th" onClick={() => handleSort('category')}>
-                        Categoria <SortIcon col="category" />
-                      </th>
-                      <th className="sort-th" onClick={() => handleSort('account')}>
-                        Conta / Cartão <SortIcon col="account" />
-                      </th>
-                      <th className="sort-th" onClick={() => handleSort('amount')}>
-                        Valor <SortIcon col="amount" />
-                      </th>
-                      <th></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {sortedTxs(txs).map((tx) => (
-                      <tr key={tx.id}>
-                        <td>{tx.transaction_date.slice(8, 10)}/{tx.transaction_date.slice(5, 7)}/{tx.transaction_date.slice(0, 4)}</td>
-                        <td>{tx.description}</td>
-                        <td>
-                          {tx.category && (
-                            <span className="badge" style={{ background: tx.category.color }}>
-                              {tx.category.name}
-                            </span>
-                          )}
-                        </td>
-                        <td>{tx.account?.name ?? tx.credit_card?.name ?? '—'}</td>
-                        <td className={tx.type === 'income' ? 'amount-income' : 'amount-expense'}>
-                          {tx.type === 'expense' ? '− ' : '+ '}
-                          {formatCurrency(Number(tx.amount))}
-                        </td>
-                        <td className="row-actions">
-                          <button className="btn btn-icon" onClick={() => openEdit(tx)}><Pencil size={15} /></button>
-                          <button className="btn btn-icon danger" onClick={() => handleDelete(tx.id)}><Trash2 size={15} /></button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>}
-            </div>
-          )
-        })}
+        {/* ── Faturas Futuras ───────────────────────────── */}
+        {futureKeys.length > 0 && (
+          <div className="tx-group">
+            <button className="tx-parent-header" onClick={() => setShowFuture((v) => !v)}>
+              <span className="tx-month-left">
+                {showFuture ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                <span className="tx-parent-label">Faturas Futuras</span>
+                <span className="tx-month-count">{futureKeys.length} {futureKeys.length === 1 ? 'período' : 'períodos'}</span>
+              </span>
+            </button>
+            {showFuture && (
+              <div className="tx-children">
+                {futureKeys.map((ym) => renderMonthGroup(ym))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ── Mês atual ─────────────────────────────────── */}
+        {currentKeys.map((ym) => renderMonthGroup(ym))}
+
+        {/* ── Faturas Anteriores ────────────────────────── */}
+        {pastKeys.length > 0 && (
+          <div className="tx-group">
+            <button className="tx-parent-header" onClick={() => setShowPast((v) => !v)}>
+              <span className="tx-month-left">
+                {showPast ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                <span className="tx-parent-label">Faturas Anteriores</span>
+                <span className="tx-month-count">{pastKeys.length} {pastKeys.length === 1 ? 'período' : 'períodos'}</span>
+              </span>
+            </button>
+            {showPast && (
+              <div className="tx-children">
+                {pastKeys.map((ym) => renderMonthGroup(ym))}
+              </div>
+            )}
+          </div>
+        )}
+
         {transactions.length === 0 && (
           <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '32px 0' }}>
             Nenhuma transação encontrada.

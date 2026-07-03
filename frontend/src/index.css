@@ -295,6 +295,10 @@ a:hover { text-decoration: underline }
 .tx-month-label { font-size: 14px; font-weight: 700; text-transform: capitalize }
 .tx-month-count { font-size: 12px; color: var(--text-muted); font-weight: 400 }
 .tx-month-totals { display: flex; gap: 14px; font-size: 13px; font-weight: 600 }
+.tx-parent-header { display: flex; align-items: center; justify-content: space-between; width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; cursor: pointer; font-size: 14px; color: var(--text) }
+.tx-parent-header:hover { background: var(--surface2) }
+.tx-parent-label { font-size: 14px; font-weight: 700; color: var(--text-muted) }
+.tx-children { display: flex; flex-direction: column; gap: 8px; padding-left: 20px; margin-top: 4px }
 
 /* ── Installments ────────────────────────────────────────────────── */
 .installment-group { display: flex; flex-direction: column; gap: 6px }
