@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, type FormEvent } from 'react'
-import { Pencil, Trash2, Plus, X, ChevronDown, ChevronRight, Sparkles } from 'lucide-react'
+import { Pencil, Trash2, Plus, X, ChevronDown, ChevronRight, Sparkles, SlidersHorizontal, ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react'
 import { getTransactions, createTransaction, updateTransaction, deleteTransaction, suggestCategory } from '../api/transactions'
 import { getAccounts } from '../api/accounts'
 import { getCreditCards } from '../api/creditCards'
@@ -18,6 +18,8 @@ interface FormState {
   description: string
   transaction_date: string
 }
+
+type SortCol = 'date' | 'description' | 'category' | 'account' | 'amount'
 
 const today = new Date().toISOString().slice(0, 10)
 const empty: FormState = {
@@ -47,8 +49,16 @@ export default function Transactions() {
   const [form, setForm] = useState<FormState>(empty)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+
+  // Filters
+  const [showFilters, setShowFilters] = useState(false)
   const [filterType, setFilterType] = useState('')
   const [filterPeriod, setFilterPeriod] = useState('')
+
+  // Sorting
+  const [sortCol, setSortCol] = useState<SortCol>('date')
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
+
   const [suggestion, setSuggestion] = useState<{ category_id: number; name: string } | null>(null)
   const suggestTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -145,8 +155,37 @@ export default function Transactions() {
     }
   }
 
+  function handleSort(col: SortCol) {
+    if (sortCol === col) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))
+    else { setSortCol(col); setSortDir('asc') }
+  }
+
+  function sortedTxs(txs: Transaction[]) {
+    return [...txs].sort((a, b) => {
+      let av: string | number = ''
+      let bv: string | number = ''
+      switch (sortCol) {
+        case 'date': av = a.transaction_date; bv = b.transaction_date; break
+        case 'description': av = a.description.toLowerCase(); bv = b.description.toLowerCase(); break
+        case 'category': av = a.category?.name?.toLowerCase() ?? ''; bv = b.category?.name?.toLowerCase() ?? ''; break
+        case 'account': av = (a.account?.name ?? a.credit_card?.name ?? '').toLowerCase(); bv = (b.account?.name ?? b.credit_card?.name ?? '').toLowerCase(); break
+        case 'amount': av = Number(a.amount); bv = Number(b.amount); break
+      }
+      const cmp = av < bv ? -1 : av > bv ? 1 : 0
+      return sortDir === 'asc' ? cmp : -cmp
+    })
+  }
+
+  function SortIcon({ col }: { col: SortCol }) {
+    if (sortCol !== col) return <ArrowUpDown size={13} style={{ opacity: 0.35, marginLeft: 4 }} />
+    return sortDir === 'asc'
+      ? <ArrowUp size={13} style={{ marginLeft: 4 }} />
+      : <ArrowDown size={13} style={{ marginLeft: 4 }} />
+  }
+
   const filteredCategories = categories.filter((c) => c.type === form.type)
   const isParceladoMode = form.use_card && form.type === 'expense'
+  const activeFilterCount = [filterType, filterPeriod].filter(Boolean).length
 
   const [expandedMonths, setExpandedMonths] = useState<Set<string>>(new Set())
 
@@ -158,7 +197,6 @@ export default function Transactions() {
     })
   }
 
-  // Agrupa por mês de fatura: cartão usa invoice_month (ciclo de fechamento), conta usa mês calendário
   const groupedByMonth = transactions.reduce<Record<string, Transaction[]>>((acc, tx) => {
     const month = tx.invoice_month
     if (!acc[month]) acc[month] = []
@@ -177,6 +215,7 @@ export default function Transactions() {
     const exp = txs.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0)
     return { inc, exp }
   }
+
   const perInstall = form.payment_mode === 'parcelado' && Number(form.amount) > 0 && Number(form.installments) >= 2
     ? Number(form.amount) / Number(form.installments)
     : null
@@ -185,18 +224,38 @@ export default function Transactions() {
     <div className="page">
       <div className="page-header">
         <h2>Transações</h2>
-        <button className="btn btn-primary" onClick={openCreate}><Plus size={16} /> Nova transação</button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button
+            className={`btn ${showFilters ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => setShowFilters((v) => !v)}
+            style={{ position: 'relative' }}
+          >
+            <SlidersHorizontal size={15} />
+            Filtros
+            {activeFilterCount > 0 && (
+              <span className="filter-badge">{activeFilterCount}</span>
+            )}
+          </button>
+          <button className="btn btn-primary" onClick={openCreate}><Plus size={16} /> Nova transação</button>
+        </div>
       </div>
 
-      <div className="filters">
-        <select className="form-input filter-input" value={filterType} onChange={(e) => setFilterType(e.target.value)}>
-          <option value="">Todos os tipos</option>
-          <option value="income">Receitas</option>
-          <option value="expense">Despesas</option>
-        </select>
-        <input className="form-input filter-input" type="month" value={filterPeriod}
-          onChange={(e) => setFilterPeriod(e.target.value)} />
-      </div>
+      {showFilters && (
+        <div className="filter-panel">
+          <select className="form-input filter-input" value={filterType} onChange={(e) => setFilterType(e.target.value)}>
+            <option value="">Todos os tipos</option>
+            <option value="income">Receitas</option>
+            <option value="expense">Despesas</option>
+          </select>
+          <input className="form-input filter-input" type="month" value={filterPeriod}
+            onChange={(e) => setFilterPeriod(e.target.value)} />
+          {activeFilterCount > 0 && (
+            <button className="btn btn-secondary" onClick={() => { setFilterType(''); setFilterPeriod('') }}>
+              <X size={14} /> Limpar
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="tx-groups">
         {monthKeys.map((ym) => {
@@ -220,16 +279,26 @@ export default function Transactions() {
                 <table className="table">
                   <thead>
                     <tr>
-                      <th>Data</th>
-                      <th>Descrição</th>
-                      <th>Categoria</th>
-                      <th>Conta / Cartão</th>
-                      <th>Valor</th>
+                      <th className="sort-th" onClick={() => handleSort('date')}>
+                        Data <SortIcon col="date" />
+                      </th>
+                      <th className="sort-th" onClick={() => handleSort('description')}>
+                        Descrição <SortIcon col="description" />
+                      </th>
+                      <th className="sort-th" onClick={() => handleSort('category')}>
+                        Categoria <SortIcon col="category" />
+                      </th>
+                      <th className="sort-th" onClick={() => handleSort('account')}>
+                        Conta / Cartão <SortIcon col="account" />
+                      </th>
+                      <th className="sort-th" onClick={() => handleSort('amount')}>
+                        Valor <SortIcon col="amount" />
+                      </th>
                       <th></th>
                     </tr>
                   </thead>
                   <tbody>
-                    {txs.map((tx) => (
+                    {sortedTxs(txs).map((tx) => (
                       <tr key={tx.id}>
                         <td>{tx.transaction_date.slice(8, 10)}/{tx.transaction_date.slice(5, 7)}/{tx.transaction_date.slice(0, 4)}</td>
                         <td>{tx.description}</td>
@@ -312,13 +381,12 @@ export default function Transactions() {
                   Conta
                   <select className="form-input" value={form.account_id}
                     onChange={(e) => setForm((f) => ({ ...f, account_id: e.target.value }))} required>
-                    <option value="">Selecione…</option>
+                  <option value="">Selecione…</option>
                     {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                   </select>
                 </label>
               )}
 
-              {/* Parcelamento — só aparece para despesa no cartão */}
               {isParceladoMode && !editing && (
                 <div className="installment-group">
                   <span className="form-label" style={{ marginBottom: 4 }}>Forma de pagamento</span>

@@ -11,6 +11,7 @@ class CreditCardResource extends JsonResource
     {
         return [
             'id'          => $this->id,
+            'bank_id'     => $this->bank_id,
             'name'        => $this->name,
             'limit'       => $this->limit,
             'closing_day' => $this->closing_day,

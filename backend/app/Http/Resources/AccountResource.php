@@ -11,6 +11,7 @@ class AccountResource extends JsonResource
     {
         return [
             'id'              => $this->id,
+            'bank_id'         => $this->bank_id,
             'name'            => $this->name,
             'type'            => $this->type,
             'initial_balance' => $this->initial_balance,

@@ -253,6 +253,12 @@ a:hover { text-decoration: underline }
 /* ── Filters ─────────────────────────────────────────────────────── */
 .filters { display: flex; gap: 10px; flex-wrap: wrap }
 .filter-input { width: auto }
+.filter-panel { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding: 12px 14px; background: var(--surface2); border-radius: var(--radius); border: 1px solid var(--border); margin-bottom: 4px }
+.filter-badge { position: absolute; top: -6px; right: -6px; background: var(--primary); color: #fff; font-size: 10px; font-weight: 700; width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; line-height: 1 }
+
+/* ── Sortable table headers ───────────────────────────────────────── */
+.sort-th { cursor: pointer; user-select: none; white-space: nowrap }
+.sort-th:hover { color: var(--primary) }
 
 /* ── Reports ─────────────────────────────────────────────────────── */
 .reports-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px }

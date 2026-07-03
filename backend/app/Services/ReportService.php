@@ -213,7 +213,8 @@ class ReportService
 
             $daysUntilDue = (int) $today->diffInDays($dueDate, false);
 
-            if ($daysUntilDue < 0 || $daysUntilDue > 7) {
+            // Skip if more than 7 days in the future
+            if ($daysUntilDue > 7) {
                 continue;
             }
 
@@ -246,6 +247,14 @@ class ReportService
                 ->where('credit_card_id', $card->id)
                 ->where('invoice_month', $invoiceMonth)
                 ->first();
+
+            // Skip overdue invoices that are not paid; keep paid ones up to 7 days after due
+            if ($daysUntilDue < 0 && $payment === null) {
+                continue;
+            }
+            if ($daysUntilDue < -7) {
+                continue;
+            }
 
             $upcoming->push((object) [
                 'id'             => $card->id,
