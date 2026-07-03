@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\BankController;
 use App\Http\Controllers\Api\BudgetController;
 use App\Http\Controllers\Api\CardInvoicePaymentController;
 use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\TransferController;
 use App\Http\Controllers\Api\CreditCardController;
 use App\Http\Controllers\Api\GoalController;
 use App\Http\Controllers\Api\RecurringTransactionController;
@@ -33,6 +34,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('accounts', AccountController::class);
     Route::apiResource('credit-cards', CreditCardController::class);
     Route::apiResource('categories', CategoryController::class);
+
+    Route::get('transfers', [TransferController::class, 'index']);
+    Route::post('transfers', [TransferController::class, 'store']);
+    Route::delete('transfers/{id}', [TransferController::class, 'destroy']);
 
     Route::get('transactions/suggest-category', [TransactionController::class, 'suggestCategory']);
     Route::apiResource('transactions', TransactionController::class);

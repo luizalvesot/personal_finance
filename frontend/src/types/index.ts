@@ -1,3 +1,14 @@
+export interface Transfer {
+  id: number
+  from_account_id: number
+  to_account_id: number
+  from_account: string
+  to_account: string
+  amount: string
+  description: string | null
+  transfer_date: string
+}
+
 export interface User {
   id: number
   name: string
