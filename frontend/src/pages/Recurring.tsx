@@ -5,6 +5,7 @@ import { getAccounts } from '../api/accounts'
 import { getCreditCards } from '../api/creditCards'
 import { getCategories } from '../api/categories'
 import type { RecurringTransaction, Account, CreditCard, Category } from '../types'
+import CardChip from '../components/CardChip'
 
 function formatCurrency(v: number) {
   return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -154,7 +155,16 @@ export default function Recurring() {
                         <span className="badge" style={{ background: r.category.color }}>{r.category.name}</span>
                       )}
                     </td>
-                    <td>{r.account?.name ?? r.credit_card?.name ?? '—'}</td>
+                    <td>
+                      {r.credit_card ? (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          <CardChip name={r.credit_card.bank?.name ?? r.credit_card.name} size={22} />
+                          {r.credit_card.name}
+                        </span>
+                      ) : (
+                        r.account?.name ?? '—'
+                      )}
+                    </td>
                     <td>dia {r.day_of_month}</td>
                     <td className={r.type === 'income' ? 'amount-income' : 'amount-expense'}>
                       {r.type === 'expense' ? '− ' : '+ '}{formatCurrency(Number(r.amount))}
