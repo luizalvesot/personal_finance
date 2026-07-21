@@ -3,6 +3,7 @@ import { Pencil, Trash2, Plus, X } from 'lucide-react'
 import { getCreditCards, createCreditCard, updateCreditCard, deleteCreditCard } from '../api/creditCards'
 import { getBanks } from '../api/banks'
 import type { CreditCard, Bank } from '../types'
+import CardChip from '../components/CardChip'
 
 interface FormState {
   bank_id: string
@@ -99,8 +100,13 @@ export default function CreditCards() {
       <div className="card-grid">
         {cards.map((card) => (
           <div key={card.id} className="card">
-            <div className="card-title">{card.name}</div>
-            <div className="card-sub">{card.bank?.name}</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+              <CardChip name={card.bank?.name ?? card.name} size={34} />
+              <div>
+                <div className="card-title" style={{ marginBottom: 0 }}>{card.name}</div>
+                <div className="card-sub">{card.bank?.name}</div>
+              </div>
+            </div>
             <div className="card-amount">Limite: R$ {Number(card.limit).toFixed(2)}</div>
             <div className="card-sub">Fecha dia {card.closing_day} · Vence dia {card.due_day}</div>
             <div className="card-actions">

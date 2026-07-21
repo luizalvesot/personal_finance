@@ -1,5 +1,6 @@
 import { useState, useEffect, type FormEvent } from 'react'
 import { TrendingUp, TrendingDown, Landmark, CreditCard, Wallet, Layers, PiggyBank, AlertCircle, CheckCircle2, X } from 'lucide-react'
+import CardChip from '../components/CardChip'
 import { getBalanceByAccount, getCardExpensesByMonth, getUpcomingInvoices } from '../api/reports'
 import { getTransactions } from '../api/transactions'
 import { getAccounts } from '../api/accounts'
@@ -208,6 +209,7 @@ export default function Dashboard() {
                       {inv.paid
                         ? <CheckCircle2 size={15} className="upcoming-icon-paid" />
                         : <AlertCircle size={15} className="upcoming-icon" />}
+                      <CardChip name={inv.name} size={24} />
                       <div>
                         <div className="upcoming-name">{inv.name}</div>
                         <div className="upcoming-date">

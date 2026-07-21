@@ -8,6 +8,7 @@ import {
   getPatrimonyEvolution, getCategoryComparison,
 } from '../api/reports'
 import type { ExpenseByCategory, MonthSummary, CardExpenseByMonth, PatrimonyPoint, CategoryComparison } from '../types'
+import CardChip from '../components/CardChip'
 
 function formatCurrency(v: number) {
   return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -129,7 +130,12 @@ export default function Reports() {
               <tbody>
                 {cardMonthly.map((row, i) => (
                   <tr key={i}>
-                    <td>{row.name}</td>
+                    <td>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        <CardChip name={row.name} size={22} />
+                        {row.name}
+                      </span>
+                    </td>
                     <td>{row.mes}</td>
                     <td className="amount-expense">{formatCurrency(Number(row.total))}</td>
                   </tr>

@@ -5,6 +5,7 @@ import { getAccounts } from '../api/accounts'
 import { getCreditCards } from '../api/creditCards'
 import { getCategories } from '../api/categories'
 import type { Transaction, Account, CreditCard, Category } from '../types'
+import CardChip from '../components/CardChip'
 
 interface FormState {
   type: 'income' | 'expense'
@@ -266,7 +267,16 @@ export default function Transactions() {
                         <span className="badge" style={{ background: tx.category.color }}>{tx.category.name}</span>
                       )}
                     </td>
-                    <td>{tx.account?.name ?? tx.credit_card?.name ?? '—'}</td>
+                    <td>
+                      {tx.credit_card ? (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          <CardChip name={tx.credit_card.bank?.name ?? tx.credit_card.name} size={22} />
+                          {tx.credit_card.name}
+                        </span>
+                      ) : (
+                        tx.account?.name ?? '—'
+                      )}
+                    </td>
                     <td className={tx.type === 'income' ? 'amount-income' : 'amount-expense'}>
                       {tx.type === 'expense' ? '− ' : '+ '}{formatCurrency(Number(tx.amount))}
                     </td>
