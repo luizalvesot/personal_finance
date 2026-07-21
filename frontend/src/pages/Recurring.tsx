@@ -110,6 +110,9 @@ export default function Recurring() {
   const pending = recurring.filter((r) => r.active && !r.generated_this_month)
   const filteredCategories = categories.filter((c) => c.type === form.type)
 
+  const totalIncome  = recurring.filter((r) => r.active && r.type === 'income').reduce((s, r) => s + Number(r.amount), 0)
+  const totalExpense = recurring.filter((r) => r.active && r.type === 'expense').reduce((s, r) => s + Number(r.amount), 0)
+
   return (
     <div className="page">
       <div className="page-header">
@@ -124,6 +127,25 @@ export default function Recurring() {
             <RefreshCcw size={15} /> {generating ? 'Gerando…' : 'Gerar todos'}
           </button>
           {genMsg && <span style={{ fontSize: 13, color: '#10b981' }}>{genMsg}</span>}
+        </div>
+      )}
+
+      {recurring.length > 0 && (
+        <div style={{ display: 'flex', gap: 12, marginBottom: 16 }}>
+          <div className="kpi-card income" style={{ flex: 1, padding: '14px 18px' }}>
+            <div className="kpi-label">Receitas recorrentes / mês</div>
+            <div className="kpi-value">{totalIncome.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</div>
+          </div>
+          <div className="kpi-card expense" style={{ flex: 1, padding: '14px 18px' }}>
+            <div className="kpi-label">Despesas recorrentes / mês</div>
+            <div className="kpi-value">{totalExpense.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</div>
+          </div>
+          <div className="kpi-card" style={{ flex: 1, padding: '14px 18px' }}>
+            <div className="kpi-label">Saldo recorrente / mês</div>
+            <div className={`kpi-value ${totalIncome - totalExpense >= 0 ? 'amount-income' : 'amount-expense'}`}>
+              {(totalIncome - totalExpense).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+            </div>
+          </div>
         </div>
       )}
 
