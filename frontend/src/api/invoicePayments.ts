@@ -1,5 +1,7 @@
 import api from './axios'
 
+export const getInvoicePayments = () => api.get('/card-invoice-payments')
+
 interface PayInvoicePayload {
   credit_card_id: number
   account_id: number

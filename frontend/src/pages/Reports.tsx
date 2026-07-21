@@ -7,6 +7,7 @@ import {
   getExpensesByCategory, getIncomeVsExpenses, getCardExpensesByMonth,
   getPatrimonyEvolution, getCategoryComparison,
 } from '../api/reports'
+import { getInvoicePayments } from '../api/invoicePayments'
 import type { ExpenseByCategory, MonthSummary, CardExpenseByMonth, PatrimonyPoint, CategoryComparison } from '../types'
 import CardChip from '../components/CardChip'
 
@@ -58,8 +59,12 @@ export default function Reports() {
   const [comparison, setComparison]     = useState<CategoryComparison[]>([])
   const [cmpMonth1, setCmpMonth1]       = useState(prevMonth)
   const [cmpMonth2, setCmpMonth2]       = useState(thisMonth)
+  const [paidInvoices, setPaidInvoices] = useState<{ credit_card_id: number; invoice_month: string }[]>([])
 
-  useEffect(() => { getPatrimonyEvolution().then((r) => setPatrimony(r.data.data)) }, [])
+  useEffect(() => {
+    getPatrimonyEvolution().then((r) => setPatrimony(r.data.data))
+    getInvoicePayments().then((r) => setPaidInvoices(r.data.data))
+  }, [])
 
   useEffect(() => {
     getExpensesByCategory(startDate, endDate).then((r) => setByCategory(r.data.data))
@@ -128,18 +133,30 @@ export default function Reports() {
                 </tr>
               </thead>
               <tbody>
-                {cardMonthly.map((row, i) => (
-                  <tr key={i}>
-                    <td>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                        <CardChip name={row.name} size={22} />
-                        {row.name}
-                      </span>
-                    </td>
-                    <td>{row.mes}</td>
-                    <td className="amount-expense">{formatCurrency(Number(row.total))}</td>
-                  </tr>
-                ))}
+                {cardMonthly.map((row, i) => {
+                  const paid = paidInvoices.some(
+                    (p) => p.credit_card_id === row.id && p.invoice_month === row.mes
+                  )
+                  return (
+                    <tr key={i}>
+                      <td>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          <CardChip name={row.name} size={22} />
+                          {row.name}
+                        </span>
+                      </td>
+                      <td>{row.mes}</td>
+                      <td>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                          <span className="amount-expense">{formatCurrency(Number(row.total))}</span>
+                          {paid && (
+                            <span className="badge" style={{ background: '#10b981', fontSize: 11 }}>Pago</span>
+                          )}
+                        </span>
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>

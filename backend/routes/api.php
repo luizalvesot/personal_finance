@@ -47,6 +47,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::apiResource('goals', GoalController::class)->except(['show']);
 
+    Route::get('card-invoice-payments', [CardInvoicePaymentController::class, 'index']);
     Route::post('card-invoice-payments', [CardInvoicePaymentController::class, 'store']);
     Route::delete('card-invoice-payments/{id}', [CardInvoicePaymentController::class, 'destroy']);
 
