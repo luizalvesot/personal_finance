@@ -39,6 +39,7 @@ class ReportService
                     - COALESCE(SUM(CASE WHEN t.type = 'expense' THEN t.amount ELSE 0 END), 0)
                     + COALESCE((SELECT SUM(tr.amount) FROM transfers tr WHERE tr.to_account_id = a.id AND tr.user_id = {$userId}), 0)
                     - COALESCE((SELECT SUM(tr.amount) FROM transfers tr WHERE tr.from_account_id = a.id AND tr.user_id = {$userId}), 0)
+                    - COALESCE((SELECT SUM(cip.amount) FROM card_invoice_payments cip WHERE cip.account_id = a.id AND cip.user_id = {$userId}), 0)
                     AS current_balance
                 ")
             )

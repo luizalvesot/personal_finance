@@ -3,9 +3,8 @@ import { TrendingUp, TrendingDown, Landmark, CreditCard, Wallet, Layers, PiggyBa
 import { getBalanceByAccount, getCardExpensesByMonth, getUpcomingInvoices } from '../api/reports'
 import { getTransactions } from '../api/transactions'
 import { getAccounts } from '../api/accounts'
-import { getCategories } from '../api/categories'
 import { payInvoice, unpayInvoice } from '../api/invoicePayments'
-import type { AccountBalance, Transaction, CardExpenseByMonth, UpcomingInvoice, Account, Category } from '../types'
+import type { AccountBalance, Transaction, CardExpenseByMonth, UpcomingInvoice, Account } from '../types'
 
 function formatCurrency(v: number) {
   return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -36,9 +35,8 @@ export default function Dashboard() {
   const [upcoming, setUpcoming] = useState<UpcomingInvoice[]>([])
 
   const [accounts, setAccounts] = useState<Account[]>([])
-  const [categories, setCategories] = useState<Category[]>([])
   const [payModal, setPayModal] = useState<PayModal | null>(null)
-  const [payForm, setPayForm] = useState({ account_id: '', category_id: '', amount: '', paid_at: today })
+  const [payForm, setPayForm] = useState({ account_id: '', amount: '', paid_at: today })
   const [payLoading, setPayLoading] = useState(false)
   const [payError, setPayError] = useState('')
 
@@ -57,17 +55,13 @@ export default function Dashboard() {
 
   useEffect(() => {
     loadAll()
-    Promise.all([getAccounts(), getCategories()]).then(([a, c]) => {
-      setAccounts(a.data.data)
-      setCategories(c.data.data.filter((cat: Category) => cat.type === 'expense'))
-    })
+    getAccounts().then((a) => setAccounts(a.data.data))
   }, [])
 
   function openPayModal(inv: UpcomingInvoice) {
     setPayModal({ inv })
     setPayForm({
       account_id: accounts[0]?.id.toString() ?? '',
-      category_id: categories[0]?.id.toString() ?? '',
       amount: inv.invoice_total.toFixed(2),
       paid_at: today,
     })
@@ -82,7 +76,6 @@ export default function Dashboard() {
       await payInvoice({
         credit_card_id: payModal.inv.id,
         account_id: Number(payForm.account_id),
-        category_id: Number(payForm.category_id),
         invoice_month: payModal.inv.invoice_month,
         amount: Number(payForm.amount),
         paid_at: payForm.paid_at,
@@ -99,7 +92,7 @@ export default function Dashboard() {
 
   async function handleUnpay(inv: UpcomingInvoice) {
     if (!inv.payment_id) return
-    if (!confirm('Desfazer pagamento desta fatura? A transação correspondente também será removida.')) return
+    if (!confirm('Desfazer pagamento desta fatura?')) return
     await unpayInvoice(inv.payment_id)
     loadAll()
   }
@@ -288,21 +281,10 @@ export default function Dashboard() {
                 </select>
               </label>
               <label className="form-label">
-                Categoria
-                <select className="form-input" value={payForm.category_id}
-                  onChange={(e) => setPayForm((f) => ({ ...f, category_id: e.target.value }))} required>
-                  <option value="">Selecione…</option>
-                  {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
-              </label>
-              <label className="form-label">
                 Data do pagamento
                 <input className="form-input" type="date" value={payForm.paid_at}
                   onChange={(e) => setPayForm((f) => ({ ...f, paid_at: e.target.value }))} required />
               </label>
-              <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                Uma transação de despesa será criada automaticamente na conta selecionada.
-              </p>
               <div className="modal-footer">
                 <button type="button" className="btn btn-secondary" onClick={() => setPayModal(null)}>Cancelar</button>
                 <button type="submit" className="btn btn-primary" disabled={payLoading}>
