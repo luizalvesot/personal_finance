@@ -3,6 +3,7 @@ import { Sun, Moon, Menu, ChevronDown, KeyRound, LogOut, X } from 'lucide-react'
 import { useTheme } from '../../hooks/useTheme'
 import { useAuthContext } from '../../contexts/AuthContext'
 import { changePassword } from '../../api/auth'
+import HelpModal from '../HelpModal'
 
 interface HeaderProps {
   title: string
@@ -15,6 +16,7 @@ export default function Header({ title, onMenuClick }: HeaderProps) {
 
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [showModal, setShowModal] = useState(false)
+  const [showHelp, setShowHelp] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
   const [currentPassword, setCurrentPassword] = useState('')
@@ -85,6 +87,7 @@ export default function Header({ title, onMenuClick }: HeaderProps) {
           <button className="theme-toggle" onClick={toggleTheme} title="Alternar tema">
             {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
           </button>
+          <button className="help-btn" onClick={() => setShowHelp(true)} title="Ajuda">?</button>
 
           <div className="user-menu" ref={dropdownRef}>
             <button className="user-menu-btn" onClick={() => setDropdownOpen((v) => !v)}>
@@ -110,6 +113,8 @@ export default function Header({ title, onMenuClick }: HeaderProps) {
           </div>
         </div>
       </header>
+
+      {showHelp && <HelpModal onClose={() => setShowHelp(false)} />}
 
       {showModal && (
         <div className="modal-overlay" onClick={() => setShowModal(false)}>

@@ -101,6 +101,8 @@ a:hover { text-decoration: underline }
 .header-title { font-size: 18px; font-weight: 600 }
 .theme-toggle { background: none; border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; cursor: pointer; color: var(--text); display: flex; align-items: center }
 .theme-toggle:hover { background: var(--surface2) }
+.help-btn { width: 30px; height: 30px; border-radius: 50%; background: none; border: 1px solid var(--border); color: var(--text); font-size: 14px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; line-height: 1 }
+.help-btn:hover { background: var(--primary); border-color: var(--primary); color: #fff }
 .btn-hamburger { display: none; background: none; border: none; color: var(--text); cursor: pointer; padding: 4px; border-radius: 6px }
 .btn-hamburger:hover { background: var(--surface2) }
 .header-right { display: flex; align-items: center; gap: 10px }
