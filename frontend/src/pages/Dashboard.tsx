@@ -4,7 +4,7 @@ import CardChip from '../components/CardChip'
 import { getBalanceByAccount, getCardExpensesByMonth, getUpcomingInvoices } from '../api/reports'
 import { getTransactions } from '../api/transactions'
 import { getAccounts } from '../api/accounts'
-import { payInvoice, unpayInvoice } from '../api/invoicePayments'
+import { payInvoice, unpayInvoice, getInvoicePayments } from '../api/invoicePayments'
 import type { AccountBalance, Transaction, CardExpenseByMonth, UpcomingInvoice, Account } from '../types'
 
 function formatCurrency(v: number) {
@@ -36,22 +36,25 @@ export default function Dashboard() {
   const [upcoming, setUpcoming] = useState<UpcomingInvoice[]>([])
 
   const [accounts, setAccounts] = useState<Account[]>([])
+  const [paidInvoices, setPaidInvoices] = useState<{ credit_card_id: number; invoice_month: string }[]>([])
   const [payModal, setPayModal] = useState<PayModal | null>(null)
   const [payForm, setPayForm] = useState({ account_id: '', amount: '', paid_at: today })
   const [payLoading, setPayLoading] = useState(false)
   const [payError, setPayError] = useState('')
 
   async function loadAll() {
-    const [bal, txs, cards, inv] = await Promise.all([
+    const [bal, txs, cards, inv, paid] = await Promise.all([
       getBalanceByAccount(),
       getTransactions({ period: currentMonth }),
       getCardExpensesByMonth(),
       getUpcomingInvoices(),
+      getInvoicePayments(),
     ])
     setBalances(bal.data.data)
     setTransactions(txs.data.data)
     setCardRows(cards.data.data)
     setUpcoming(inv.data.data)
+    setPaidInvoices(paid.data.data)
   }
 
   useEffect(() => {
@@ -103,7 +106,10 @@ export default function Dashboard() {
   const expenseAccount = transactions.filter((t) => t.type === 'expense' && t.account != null).reduce((s, t) => s + Number(t.amount), 0)
   const expenseCard = cardRows.filter((r) => r.mes === currentMonth).reduce((s, r) => s + Number(r.total), 0)
   const totalExpense = expenseAccount + expenseCard
-  const projectedBalance = totalBalance - expenseCard
+  const unpaidExpenseCard = cardRows
+    .filter((r) => r.mes === currentMonth && !paidInvoices.some((p) => p.credit_card_id === r.id && p.invoice_month === r.mes))
+    .reduce((s, r) => s + Number(r.total), 0)
+  const projectedBalance = totalBalance - unpaidExpenseCard
   const totalCardDebt = cardRows.filter((r) => r.mes >= currentMonth).reduce((s, r) => s + Number(r.total), 0)
   const savingsRate = income > 0 ? ((income - totalExpense) / income) * 100 : null
   const savingsClass = savingsRate === null ? '' : savingsRate >= 20 ? 'amount-income' : savingsRate >= 0 ? 'amount-warning' : 'amount-expense'
@@ -180,12 +186,12 @@ export default function Dashboard() {
             ))}
           </div>
 
-          {expenseCard > 0 && (
+          {unpaidExpenseCard > 0 && (
             <div className="projection-box">
               <div className="projection-title">Projeção após faturas ({nextMonthLabel()})</div>
               <div className="projection-row">
-                <span>Faturas pendentes</span>
-                <span className="amount-expense">− {formatCurrency(expenseCard)}</span>
+                <span>Faturas a pagar</span>
+                <span className="amount-expense">− {formatCurrency(unpaidExpenseCard)}</span>
               </div>
               <div className="projection-row projection-total">
                 <span>Saldo projetado</span>
