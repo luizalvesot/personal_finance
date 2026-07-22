@@ -18,7 +18,7 @@ class ReportService
             ->whereBetween('t.transaction_date', [$startDate, $endDate])
             ->groupBy('c.id', 'c.name', 'c.color')
             ->orderByDesc('total')
-            ->select('c.name', 'c.color', DB::raw('SUM(t.amount) AS total'))
+            ->select('c.id as category_id', 'c.name', 'c.color', DB::raw('SUM(t.amount) AS total'))
             ->get();
     }
 

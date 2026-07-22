@@ -82,6 +82,7 @@ export interface AuthResponse {
 
 // Report types
 export interface ExpenseByCategory {
+  category_id: number
   name: string
   color: string
   total: string
