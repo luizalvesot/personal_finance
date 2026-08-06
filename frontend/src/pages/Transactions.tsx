@@ -60,7 +60,7 @@ export default function Transactions() {
   const [sortCol, setSortCol] = useState<SortCol>('date')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
 
-  const [suggestion, setSuggestion] = useState<{ category_id: number; name: string } | null>(null)
+  const [suggestion, setSuggestion] = useState<{ id: number; name: string } | null>(null)
   const suggestTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   async function loadMeta() {
@@ -97,7 +97,7 @@ export default function Transactions() {
 
   function applySuggestion() {
     if (!suggestion) return
-    setForm((f) => ({ ...f, category_id: String(suggestion.category_id) }))
+    setForm((f) => ({ ...f, category_id: String(suggestion.id) }))
     setSuggestion(null)
   }
 

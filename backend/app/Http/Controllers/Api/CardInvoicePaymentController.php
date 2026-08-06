@@ -14,7 +14,7 @@ class CardInvoicePaymentController extends Controller
     public function index(): JsonResponse
     {
         $payments = CardInvoicePayment::where('user_id', auth()->id())
-            ->select('credit_card_id', 'invoice_month', 'amount', 'paid_at')
+            ->select('credit_card_id', 'account_id', 'invoice_month', 'amount', 'paid_at')
             ->get();
 
         return response()->json(['data' => $payments]);

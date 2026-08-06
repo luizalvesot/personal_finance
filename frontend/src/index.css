@@ -235,9 +235,20 @@ a:hover { text-decoration: underline }
 .color-swatch--custom svg { color: var(--text-muted) }
 .color-swatch--custom.selected { border-style: solid }
 
+/* ── Hero balance ────────────────────────────────────────────────── */
+.hero-balance { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 6px }
+.hero-balance-label { font-size: 13px; color: var(--text-muted); font-weight: 500 }
+.hero-balance-value { font-size: 38px; font-weight: 800; line-height: 1.1; color: var(--income-color) }
+.hero-balance-value--negative { color: var(--expense-color) }
+.hero-balance-sub { display: flex; gap: 18px; flex-wrap: wrap; font-size: 12px; color: var(--text-muted); margin-top: 4px }
+
+/* ── Debt strip ──────────────────────────────────────────────────── */
+.debt-strip { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; background: var(--surface2); border-radius: 8px; font-size: 13px; border-left: 3px solid #f59e0b; margin-bottom: 12px }
+
 /* ── Balance list ────────────────────────────────────────────────── */
 .balance-list { display: flex; flex-direction: column; gap: 10px }
-.balance-item { display: flex; justify-content: space-between; align-items: center }
+.balance-item { display: flex; justify-content: space-between; align-items: center; border-radius: 6px; padding: 4px 6px; margin: 0 -6px }
+.balance-item--active { background: var(--surface2); font-weight: 700 }
 .balance-name { font-size: 13px }
 
 /* ── Recent list ─────────────────────────────────────────────────── */
@@ -383,6 +394,10 @@ a:hover { text-decoration: underline }
   /* KPI grid: 2 colunas */
   .kpi-grid { grid-template-columns: 1fr 1fr }
   .kpi-value { font-size: 17px }
+
+  /* Hero balance compacto */
+  .hero-balance { padding: 18px }
+  .hero-balance-value { font-size: 28px }
 
   /* Two-col empilha */
   .two-col { grid-template-columns: 1fr }

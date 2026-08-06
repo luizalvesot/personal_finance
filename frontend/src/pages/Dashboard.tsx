@@ -1,11 +1,14 @@
 import { useState, useEffect, type FormEvent } from 'react'
-import { TrendingUp, TrendingDown, Landmark, CreditCard, Wallet, Layers, PiggyBank, AlertCircle, CheckCircle2, X } from 'lucide-react'
+import {
+  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
+} from 'recharts'
+import { TrendingUp, TrendingDown, Layers, PiggyBank, AlertCircle, CheckCircle2, X } from 'lucide-react'
 import CardChip from '../components/CardChip'
-import { getBalanceByAccount, getCardExpensesByMonth, getUpcomingInvoices } from '../api/reports'
+import { getBalanceByAccount, getCardExpensesByMonth, getUpcomingInvoices, getIncomeVsExpenses } from '../api/reports'
 import { getTransactions } from '../api/transactions'
 import { getAccounts } from '../api/accounts'
 import { payInvoice, unpayInvoice, getInvoicePayments } from '../api/invoicePayments'
-import type { AccountBalance, Transaction, CardExpenseByMonth, UpcomingInvoice, Account } from '../types'
+import type { AccountBalance, Transaction, CardExpenseByMonth, UpcomingInvoice, Account, MonthSummary } from '../types'
 
 function formatCurrency(v: number) {
   return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -20,52 +23,99 @@ function nextMonthLabel() {
   return d.toLocaleString('pt-BR', { month: 'long', year: 'numeric' })
 }
 
+function monthLabel(ym: string) {
+  const [y, m] = ym.split('-').map(Number)
+  return new Date(y, m - 1, 1).toLocaleString('pt-BR', { month: 'long', year: 'numeric' })
+}
+
+function fmtMonthShort(ym: string) {
+  const [y, m] = ym.split('-').map(Number)
+  return new Date(y, m - 1, 1).toLocaleString('pt-BR', { month: 'short', year: '2-digit' })
+}
+
 function formatDate(dateStr: string) {
   const [, m, d] = dateStr.split('-')
   return `${d}/${m}`
 }
 
+function trendStartMonth() {
+  const d = new Date()
+  d.setDate(1)
+  d.setMonth(d.getMonth() - 5)
+  return d.toISOString().slice(0, 10)
+}
+
+const AXIS_COLOR = '#6b7280'
+const GRID_COLOR = '#374151'
+const INCOME_COLOR = '#22c55e'
+const EXPENSE_COLOR = '#ef4444'
+
 interface PayModal {
   inv: UpcomingInvoice
 }
 
+function TrendTooltip({ active, payload, label }: { active?: boolean; payload?: { value: number; name: string; color: string }[]; label?: string }) {
+  if (!active || !payload?.length) return null
+  return (
+    <div style={{ background: '#1f2937', border: '1px solid #374151', borderRadius: 8, padding: '10px 14px', fontSize: 13 }}>
+      <p style={{ color: '#d1d5db', marginBottom: 6 }}>{label ? fmtMonthShort(label) : ''}</p>
+      {payload.map((p) => (
+        <p key={p.name} style={{ color: p.color, margin: '2px 0' }}>
+          {p.name}: {formatCurrency(p.value)}
+        </p>
+      ))}
+    </div>
+  )
+}
+
 export default function Dashboard() {
+  const [selectedMonth, setSelectedMonth] = useState(currentMonth)
+  const [selectedAccountId, setSelectedAccountId] = useState('all')
+
   const [balances, setBalances] = useState<AccountBalance[]>([])
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [cardRows, setCardRows] = useState<CardExpenseByMonth[]>([])
   const [upcoming, setUpcoming] = useState<UpcomingInvoice[]>([])
+  const [trend, setTrend] = useState<MonthSummary[]>([])
 
   const [accounts, setAccounts] = useState<Account[]>([])
-  const [paidInvoices, setPaidInvoices] = useState<{ credit_card_id: number; invoice_month: string }[]>([])
+  const [paidInvoices, setPaidInvoices] = useState<{ credit_card_id: number; account_id: number; invoice_month: string; paid_at: string }[]>([])
   const [payModal, setPayModal] = useState<PayModal | null>(null)
   const [payForm, setPayForm] = useState({ account_id: '', amount: '', paid_at: today })
   const [payLoading, setPayLoading] = useState(false)
   const [payError, setPayError] = useState('')
 
   async function loadAll() {
-    const [bal, txs, cards, inv, paid] = await Promise.all([
+    const [bal, txs, cards, inv, paid, trendRes] = await Promise.all([
       getBalanceByAccount(),
-      getTransactions({ period: currentMonth }),
+      getTransactions({ period: selectedMonth }),
       getCardExpensesByMonth(),
       getUpcomingInvoices(),
       getInvoicePayments(),
+      getIncomeVsExpenses(trendStartMonth(), today),
     ])
     setBalances(bal.data.data)
     setTransactions(txs.data.data)
     setCardRows(cards.data.data)
     setUpcoming(inv.data.data)
     setPaidInvoices(paid.data.data)
+    setTrend(trendRes.data.data)
   }
 
   useEffect(() => {
-    loadAll()
     getAccounts().then((a) => setAccounts(a.data.data))
   }, [])
 
+  useEffect(() => {
+    loadAll()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedMonth])
+
   function openPayModal(inv: UpcomingInvoice) {
+    const defaultAccount = selectedAccountId !== 'all' ? selectedAccountId : (accounts[0]?.id.toString() ?? '')
     setPayModal({ inv })
     setPayForm({
-      account_id: accounts[0]?.id.toString() ?? '',
+      account_id: defaultAccount,
       amount: inv.invoice_total.toFixed(2),
       paid_at: today,
     })
@@ -101,61 +151,99 @@ export default function Dashboard() {
     loadAll()
   }
 
+  const selectedAccount = selectedAccountId === 'all' ? null : accounts.find((a) => a.id.toString() === selectedAccountId)
+  const filteredBalances = selectedAccountId === 'all' ? balances : balances.filter((b) => b.id.toString() === selectedAccountId)
+  const filteredTransactions = selectedAccountId === 'all'
+    ? transactions
+    : transactions.filter((t) => t.account_id?.toString() === selectedAccountId)
+
   const totalBalance = balances.reduce((sum, b) => sum + Number(b.current_balance), 0)
+  const filteredBalanceSum = filteredBalances.reduce((sum, b) => sum + Number(b.current_balance), 0)
+
   const income = transactions.filter((t) => t.type === 'income').reduce((s, t) => s + Number(t.amount), 0)
   const expenseAccount = transactions.filter((t) => t.type === 'expense' && t.account != null).reduce((s, t) => s + Number(t.amount), 0)
-  const expenseCard = cardRows.filter((r) => r.mes === currentMonth).reduce((s, r) => s + Number(r.total), 0)
+  const expenseCard = cardRows.filter((r) => r.mes === selectedMonth).reduce((s, r) => s + Number(r.total), 0)
   const totalExpense = expenseAccount + expenseCard
-  const unpaidExpenseCard = cardRows
+  const unpaidCardRows = cardRows
     .filter((r) => r.mes === currentMonth && !paidInvoices.some((p) => p.credit_card_id === r.id && p.invoice_month === r.mes))
-    .reduce((s, r) => s + Number(r.total), 0)
+  const unpaidExpenseCard = unpaidCardRows.reduce((s, r) => s + Number(r.total), 0)
   const projectedBalance = totalBalance - unpaidExpenseCard
+
+  // Cada fatura em aberto é atribuída à conta usada da última vez que aquele cartão foi pago,
+  // já que o cartão em si não tem uma conta de pagamento fixa.
+  const lastPaymentAccountByCard = new Map<number, number>()
+  const paidInvoicesByDate = [...paidInvoices].sort((a, b) => a.paid_at.localeCompare(b.paid_at))
+  paidInvoicesByDate.forEach((p) => {
+    lastPaymentAccountByCard.set(p.credit_card_id, p.account_id)
+  })
+  const unpaidByAccount = new Map<number, number>()
+  let unallocatedUnpaid = 0
+  unpaidCardRows.forEach((r) => {
+    const accId = lastPaymentAccountByCard.get(r.id)
+    if (accId != null) {
+      unpaidByAccount.set(accId, (unpaidByAccount.get(accId) ?? 0) + Number(r.total))
+    } else {
+      unallocatedUnpaid += Number(r.total)
+    }
+  })
+  const projectedByAccount = balances.map((b) => ({
+    id: b.id,
+    name: b.name,
+    projected: Number(b.current_balance) - (unpaidByAccount.get(b.id) ?? 0),
+  }))
   const totalCardDebt = cardRows.filter((r) => r.mes >= currentMonth).reduce((s, r) => s + Number(r.total), 0)
+  const futureInvoicesCount = cardRows.filter((r) => r.mes > currentMonth).length
   const savingsRate = income > 0 ? ((income - totalExpense) / income) * 100 : null
   const savingsClass = savingsRate === null ? '' : savingsRate >= 20 ? 'amount-income' : savingsRate >= 0 ? 'amount-warning' : 'amount-expense'
 
   const unpaidUpcoming = upcoming.filter((inv) => !inv.paid)
+  const trendData = trend.map((r) => ({ mes: r.mes, receitas: Number(r.receitas), despesas: Number(r.despesas) }))
+
+  const heroValue = selectedAccountId === 'all' ? projectedBalance : filteredBalanceSum
+  const heroLabel = selectedAccountId === 'all' ? 'Saldo disponível agora' : `Saldo disponível — ${selectedAccount?.name ?? ''}`
 
   return (
     <div className="page">
-      <div className="kpi-grid">
-        <div className="kpi-card">
-          <Landmark size={24} className="kpi-icon" />
-          <div className="kpi-label">Saldo total</div>
-          <div className="kpi-value">{formatCurrency(totalBalance)}</div>
+      <div className="page-header">
+        <h2>Dashboard</h2>
+        <div className="date-range">
+          <select className="form-input filter-input" value={selectedAccountId}
+            onChange={(e) => setSelectedAccountId(e.target.value)}>
+            <option value="all">Todas as contas</option>
+            {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+          </select>
+          <input className="form-input filter-input" type="month" value={selectedMonth}
+            onChange={(e) => setSelectedMonth(e.target.value)} />
         </div>
+      </div>
+
+      <div className="hero-balance">
+        <div className="hero-balance-label">{heroLabel}</div>
+        <div className={`hero-balance-value ${heroValue < 0 ? 'hero-balance-value--negative' : ''}`}>
+          {formatCurrency(heroValue)}
+        </div>
+        {selectedAccountId === 'all' && unpaidExpenseCard > 0 && (
+          <div className="hero-balance-sub">
+            <span>Saldo bruto: {formatCurrency(totalBalance)}</span>
+            <span>Faturas em aberto: <span className="amount-expense">− {formatCurrency(unpaidExpenseCard)}</span></span>
+          </div>
+        )}
+      </div>
+
+      <div className="kpi-grid">
         <div className="kpi-card income">
           <TrendingUp size={24} className="kpi-icon" />
-          <div className="kpi-label">Receitas do mês</div>
+          <div className="kpi-label">Receitas em {monthLabel(selectedMonth)}</div>
           <div className="kpi-value">{formatCurrency(income)}</div>
         </div>
         <div className="kpi-card expense">
-          <Wallet size={24} className="kpi-icon" />
-          <div className="kpi-label">Despesas em conta</div>
-          <div className="kpi-value">{formatCurrency(expenseAccount)}</div>
-        </div>
-        <div className="kpi-card expense">
-          <CreditCard size={24} className="kpi-icon" />
-          <div className="kpi-label">Despesas no cartão</div>
-          <div className="kpi-value">{formatCurrency(expenseCard)}</div>
-        </div>
-        <div className="kpi-card expense">
           <TrendingDown size={24} className="kpi-icon" />
-          <div className="kpi-label">Total de despesas</div>
+          <div className="kpi-label">Despesas em {monthLabel(selectedMonth)}</div>
           <div className="kpi-value">{formatCurrency(totalExpense)}</div>
-        </div>
-        <div className="kpi-card kpi-card--debt">
-          <Layers size={24} className="kpi-icon" />
-          <div className="kpi-label">Dívida total nos cartões</div>
-          <div className="kpi-value">{formatCurrency(totalCardDebt)}</div>
-          {cardRows.filter((r) => r.mes > currentMonth).length > 0 && (
-            <div className="kpi-sub">
-              {cardRows.filter((r) => r.mes > currentMonth).length} fatura(s) futura(s)
-            </div>
-          )}
+          <div className="kpi-sub">Conta: {formatCurrency(expenseAccount)} · Cartão: {formatCurrency(expenseCard)}</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">Saldo do mês</div>
+          <div className="kpi-label">Resultado do mês</div>
           <div className={`kpi-value ${income - totalExpense >= 0 ? 'amount-income' : 'amount-expense'}`}>
             {formatCurrency(income - totalExpense)}
           </div>
@@ -172,12 +260,31 @@ export default function Dashboard() {
         </div>
       </div>
 
+      <div className="section">
+        <h3 className="section-title">Evolução (últimos 6 meses)</h3>
+        {trendData.length === 0 ? (
+          <p style={{ color: 'var(--text-muted)', padding: '16px 0' }}>Sem dados suficientes ainda.</p>
+        ) : (
+          <ResponsiveContainer width="100%" height={200}>
+            <LineChart data={trendData} margin={{ top: 4, right: 16, left: 0, bottom: 4 }}>
+              <CartesianGrid stroke={GRID_COLOR} strokeDasharray="3 3" />
+              <XAxis dataKey="mes" tickFormatter={fmtMonthShort} tick={{ fill: AXIS_COLOR, fontSize: 12 }} />
+              <YAxis tickFormatter={(v) => `R$${(v / 1000).toFixed(0)}k`} tick={{ fill: AXIS_COLOR, fontSize: 12 }} width={52} />
+              <Tooltip content={<TrendTooltip />} />
+              <Legend wrapperStyle={{ fontSize: 12 }} />
+              <Line type="monotone" dataKey="receitas" name="Receitas" stroke={INCOME_COLOR} strokeWidth={2} dot={{ r: 3 }} activeDot={{ r: 5 }} />
+              <Line type="monotone" dataKey="despesas" name="Despesas" stroke={EXPENSE_COLOR} strokeWidth={2} dot={{ r: 3 }} activeDot={{ r: 5 }} />
+            </LineChart>
+          </ResponsiveContainer>
+        )}
+      </div>
+
       <div className="two-col">
         <div className="section">
           <h3 className="section-title">Saldo por conta</h3>
           <div className="balance-list">
             {balances.map((b, i) => (
-              <div key={i} className="balance-item">
+              <div key={i} className={`balance-item ${selectedAccountId !== 'all' && b.id.toString() === selectedAccountId ? 'balance-item--active' : ''}`}>
                 <span className="balance-name">{b.name}</span>
                 <span className={Number(b.current_balance) >= 0 ? 'amount-income' : 'amount-expense'}>
                   {formatCurrency(Number(b.current_balance))}
@@ -188,13 +295,23 @@ export default function Dashboard() {
 
           {unpaidExpenseCard > 0 && (
             <div className="projection-box">
-              <div className="projection-title">Projeção após faturas ({nextMonthLabel()})</div>
-              <div className="projection-row">
-                <span>Faturas a pagar</span>
-                <span className="amount-expense">− {formatCurrency(unpaidExpenseCard)}</span>
-              </div>
+              <div className="projection-title">Saldo projetado por conta — após faturas ({nextMonthLabel()})</div>
+              {projectedByAccount.map((b) => (
+                <div className="projection-row" key={b.id}>
+                  <span>{b.name}</span>
+                  <span className={b.projected >= 0 ? 'amount-income' : 'amount-expense'}>
+                    {formatCurrency(b.projected)}
+                  </span>
+                </div>
+              ))}
+              {unallocatedUnpaid > 0 && (
+                <div className="projection-row">
+                  <span>Faturas sem conta de pagamento definida</span>
+                  <span className="amount-expense">− {formatCurrency(unallocatedUnpaid)}</span>
+                </div>
+              )}
               <div className="projection-row projection-total">
-                <span>Saldo projetado</span>
+                <span>Total projetado</span>
                 <span className={projectedBalance >= 0 ? 'amount-income' : 'amount-expense'}>
                   {formatCurrency(projectedBalance)}
                 </span>
@@ -204,9 +321,22 @@ export default function Dashboard() {
         </div>
 
         <div className="section">
+          {totalCardDebt > 0 && (
+            <div className="debt-strip">
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <Layers size={15} />
+                Dívida total nos cartões
+                {futureInvoicesCount > 0 && (
+                  <span className="kpi-sub" style={{ marginTop: 0 }}>({futureInvoicesCount} fatura(s) futura(s))</span>
+                )}
+              </span>
+              <span className="amount-expense" style={{ fontWeight: 700 }}>{formatCurrency(totalCardDebt)}</span>
+            </div>
+          )}
+
           {upcoming.length > 0 && (
             <>
-              <h3 className="section-title">Próximos vencimentos</h3>
+              <h3 className="section-title" style={{ marginTop: totalCardDebt > 0 ? '4px' : undefined }}>Próximos vencimentos</h3>
               <div className="upcoming-list">
                 {upcoming.map((inv) => (
                   <div key={`${inv.id}-${inv.invoice_month}`}
@@ -249,9 +379,14 @@ export default function Dashboard() {
             </>
           )}
 
-          <h3 className="section-title" style={{ marginTop: upcoming.length > 0 ? '20px' : undefined }}>Últimas transações</h3>
+          <h3 className="section-title" style={{ marginTop: (upcoming.length > 0 || totalCardDebt > 0) ? '20px' : undefined }}>
+            Últimas transações {selectedAccountId !== 'all' ? `— ${selectedAccount?.name ?? ''}` : ''} em {monthLabel(selectedMonth)}
+          </h3>
           <div className="recent-list">
-            {transactions.slice(0, 8).map((tx) => (
+            {filteredTransactions.length === 0 && (
+              <p style={{ color: 'var(--text-muted)', padding: '8px 0', fontSize: 13 }}>Nenhuma transação neste período.</p>
+            )}
+            {filteredTransactions.slice(0, 8).map((tx) => (
               <div key={tx.id} className="recent-item">
                 <div className="recent-desc">{tx.description}</div>
                 <div className={tx.type === 'income' ? 'amount-income' : 'amount-expense'}>
