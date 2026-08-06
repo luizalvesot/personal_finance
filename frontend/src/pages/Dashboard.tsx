@@ -224,7 +224,7 @@ export default function Dashboard() {
         </div>
         {selectedAccountId === 'all' && unpaidExpenseCard > 0 && (
           <div className="hero-balance-sub">
-            <span>Saldo bruto: {formatCurrency(totalBalance)}</span>
+            <span>Saldo bruto (soma das contas, sem descontar faturas): {formatCurrency(totalBalance)}</span>
             <span>Faturas em aberto: <span className="amount-expense">− {formatCurrency(unpaidExpenseCard)}</span></span>
           </div>
         )}
