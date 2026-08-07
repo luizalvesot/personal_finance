@@ -2,7 +2,7 @@ import { useState, useEffect, type FormEvent } from 'react'
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
 } from 'recharts'
-import { TrendingUp, TrendingDown, Layers, PiggyBank, AlertCircle, CheckCircle2, X } from 'lucide-react'
+import { TrendingUp, TrendingDown, Layers, PiggyBank, Scale, AlertCircle, CheckCircle2, ChevronDown, Eye, EyeOff, X } from 'lucide-react'
 import CardChip from '../components/CardChip'
 import { getBalanceByAccount, getBalanceByAccountAsOf, getCardExpensesByMonth, getUpcomingInvoices, getIncomeVsExpenses } from '../api/reports'
 import { getTransactions } from '../api/transactions'
@@ -20,6 +20,18 @@ const today = new Date().toISOString().slice(0, 10)
 function prevMonthOf(ym: string) {
   const [y, m] = ym.split('-').map(Number)
   return new Date(y, m - 2, 1).toISOString().slice(0, 7)
+}
+
+const MINIMIZED_CARDS_KEY = 'dashboard-minimized-cards'
+
+function loadMinimizedCardIds(): Set<number> {
+  try {
+    const raw = localStorage.getItem(MINIMIZED_CARDS_KEY)
+    const parsed = raw ? JSON.parse(raw) : []
+    return new Set(Array.isArray(parsed) ? parsed : [])
+  } catch {
+    return new Set()
+  }
 }
 
 function nextMonthLabel() {
@@ -90,6 +102,19 @@ export default function Dashboard() {
   const [payForm, setPayForm] = useState({ account_id: '', amount: '', paid_at: today })
   const [payLoading, setPayLoading] = useState(false)
   const [payError, setPayError] = useState('')
+
+  const [minimizedCardIds, setMinimizedCardIds] = useState<Set<number>>(loadMinimizedCardIds)
+  const [showMinimized, setShowMinimized] = useState(false)
+
+  function toggleMinimizeCard(cardId: number) {
+    setMinimizedCardIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(cardId)) next.delete(cardId)
+      else next.add(cardId)
+      localStorage.setItem(MINIMIZED_CARDS_KEY, JSON.stringify([...next]))
+      return next
+    })
+  }
 
   async function loadAll() {
     const [bal, txs, cards, inv, paid, trendRes, prevBal] = await Promise.all([
@@ -216,6 +241,8 @@ export default function Dashboard() {
   // visíveis durante toda a janela de 15 dias pós-vencimento retornada pela API.
   const visibleUpcoming = upcoming.filter((inv) => !(inv.days_until_due < 0 && inv.paid))
   const unpaidUpcoming = visibleUpcoming.filter((inv) => !inv.paid)
+  const shownUpcoming = visibleUpcoming.filter((inv) => !minimizedCardIds.has(inv.id))
+  const minimizedUpcoming = visibleUpcoming.filter((inv) => minimizedCardIds.has(inv.id))
   const trendData = trend.map((r) => ({ mes: r.mes, receitas: Number(r.receitas), despesas: Number(r.despesas) }))
 
   const heroValue = selectedAccountId === 'all' ? projectedBalance : filteredBalanceSum
@@ -251,25 +278,34 @@ export default function Dashboard() {
 
       <div className="kpi-grid">
         <div className="kpi-card income">
-          <TrendingUp size={24} className="kpi-icon" />
-          <div className="kpi-label">Receitas em {monthLabel(selectedMonth)}</div>
+          <div className="kpi-card-header">
+            <TrendingUp size={17} className="kpi-icon" />
+            <div className="kpi-label">Receitas em {monthLabel(selectedMonth)}</div>
+          </div>
           <div className="kpi-value">{formatCurrency(income)}</div>
         </div>
         <div className="kpi-card expense">
-          <TrendingDown size={24} className="kpi-icon" />
-          <div className="kpi-label">Despesas em {monthLabel(selectedMonth)}</div>
+          <div className="kpi-card-header">
+            <TrendingDown size={17} className="kpi-icon" />
+            <div className="kpi-label">Despesas em {monthLabel(selectedMonth)}</div>
+          </div>
           <div className="kpi-value">{formatCurrency(totalExpense)}</div>
           <div className="kpi-sub">Conta: {formatCurrency(expenseAccount)} · Cartão: {formatCurrency(expenseCard)}</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">Resultado do mês</div>
+          <div className="kpi-card-header">
+            <Scale size={17} className="kpi-icon" />
+            <div className="kpi-label">Resultado do mês</div>
+          </div>
           <div className={`kpi-value ${income - totalExpense >= 0 ? 'amount-income' : 'amount-expense'}`}>
             {formatCurrency(income - totalExpense)}
           </div>
         </div>
         <div className="kpi-card kpi-card--savings">
-          <PiggyBank size={24} className="kpi-icon" />
-          <div className="kpi-label">Taxa de economia</div>
+          <div className="kpi-card-header">
+            <PiggyBank size={17} className="kpi-icon" />
+            <div className="kpi-label">Taxa de economia</div>
+          </div>
           <div className={`kpi-value ${savingsClass}`}>
             {savingsRate === null ? '—' : `${savingsRate.toFixed(1)}%`}
           </div>
@@ -375,44 +411,74 @@ export default function Dashboard() {
           {visibleUpcoming.length > 0 && (
             <>
               <h3 className="section-title" style={{ marginTop: totalCardDebt > 0 ? '4px' : undefined }}>Próximos vencimentos</h3>
-              <div className="upcoming-list">
-                {visibleUpcoming.map((inv) => (
-                  <div key={`${inv.id}-${inv.invoice_month}`}
-                    className={`upcoming-item ${!inv.paid && inv.days_until_due <= 2 ? 'upcoming-urgent' : ''} ${inv.paid ? 'upcoming-paid' : ''}`}>
-                    <div className="upcoming-left">
-                      {inv.paid
-                        ? <CheckCircle2 size={15} className="upcoming-icon-paid" />
-                        : <AlertCircle size={15} className="upcoming-icon" />}
-                      <CardChip name={inv.name} size={24} />
-                      <div>
-                        <div className="upcoming-name">{inv.name}</div>
-                        <div className="upcoming-date">
-                          {inv.paid ? 'Paga — ' : ''}Vence {formatDate(inv.due_date)}
-                          {!inv.paid && (inv.days_until_due === 0 ? ' — hoje' : inv.days_until_due === 1 ? ' — amanhã' : ` — em ${inv.days_until_due} dias`)}
+              {shownUpcoming.length > 0 && (
+                <div className="upcoming-list">
+                  {shownUpcoming.map((inv) => (
+                    <div key={`${inv.id}-${inv.invoice_month}`}
+                      className={`upcoming-item ${!inv.paid && inv.days_until_due <= 2 ? 'upcoming-urgent' : ''} ${inv.paid ? 'upcoming-paid' : ''}`}>
+                      <div className="upcoming-left">
+                        {inv.paid
+                          ? <CheckCircle2 size={15} className="upcoming-icon-paid" />
+                          : <AlertCircle size={15} className="upcoming-icon" />}
+                        <CardChip name={inv.name} size={24} />
+                        <div>
+                          <div className="upcoming-name">{inv.name}</div>
+                          <div className="upcoming-date">
+                            {inv.paid ? 'Paga — ' : ''}Vence {formatDate(inv.due_date)}
+                            {!inv.paid && (inv.days_until_due === 0 ? ' — hoje' : inv.days_until_due === 1 ? ' — amanhã' : ` — em ${inv.days_until_due} dias`)}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <span className={inv.paid ? 'amount-income' : 'amount-expense'}>
-                        {formatCurrency(inv.invoice_total)}
-                      </span>
-                      {inv.paid ? (
-                        <button className="btn btn-icon" title="Desfazer pagamento"
-                          onClick={() => handleUnpay(inv)} style={{ color: '#10b981' }}>
-                          <X size={14} />
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <span className={inv.paid ? 'amount-income' : 'amount-expense'}>
+                          {formatCurrency(inv.invoice_total)}
+                        </span>
+                        {inv.paid ? (
+                          <button className="btn btn-icon" title="Desfazer pagamento"
+                            onClick={() => handleUnpay(inv)} style={{ color: '#10b981' }}>
+                            <X size={14} />
+                          </button>
+                        ) : (
+                          <button className="btn btn-primary" style={{ fontSize: 12, padding: '4px 10px' }}
+                            onClick={() => openPayModal(inv)}>
+                            Pagar
+                          </button>
+                        )}
+                        <button className="btn btn-icon" title="Minimizar este cartão"
+                          onClick={() => toggleMinimizeCard(inv.id)}>
+                          <EyeOff size={14} />
                         </button>
-                      ) : (
-                        <button className="btn btn-primary" style={{ fontSize: 12, padding: '4px 10px' }}
-                          onClick={() => openPayModal(inv)}>
-                          Pagar
-                        </button>
-                      )}
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
               {unpaidUpcoming.length === 0 && visibleUpcoming.length > 0 && (
                 <p style={{ fontSize: 12, color: '#10b981', marginTop: 4 }}>Todas as faturas do período estão pagas.</p>
+              )}
+              {minimizedUpcoming.length > 0 && (
+                <div className="minimized-dropdown">
+                  <button className="minimized-toggle" onClick={() => setShowMinimized((v) => !v)}>
+                    <ChevronDown size={14} className={`minimized-chevron ${showMinimized ? 'minimized-chevron--open' : ''}`} />
+                    {minimizedUpcoming.length} {minimizedUpcoming.length > 1 ? 'cartões minimizados' : 'cartão minimizado'}
+                  </button>
+                  {showMinimized && (
+                    <div className="minimized-list">
+                      {minimizedUpcoming.map((inv) => (
+                        <div key={`${inv.id}-${inv.invoice_month}`} className="minimized-item">
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                            <CardChip name={inv.name} size={20} />
+                            {inv.name}
+                          </span>
+                          <button className="btn btn-icon" title="Maximizar este cartão"
+                            onClick={() => toggleMinimizeCard(inv.id)}>
+                            <Eye size={14} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               )}
             </>
           )}

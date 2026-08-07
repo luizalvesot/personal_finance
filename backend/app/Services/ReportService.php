@@ -246,8 +246,8 @@ class ReportService
 
                 $daysUntilDue = (int) $today->diffInDays($dueDate, false);
 
-                // Window: up to 7 days in the future, up to 15 days in the past
-                if ($daysUntilDue > 7 || $daysUntilDue < -15) {
+                // Window: up to 20 days in the future, up to 15 days in the past
+                if ($daysUntilDue > 20 || $daysUntilDue < -15) {
                     continue;
                 }
 
