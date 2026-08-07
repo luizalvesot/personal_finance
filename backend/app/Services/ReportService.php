@@ -46,6 +46,30 @@ class ReportService
             ->get();
     }
 
+    public function balanceByAccountAsOf(int $userId, string $asOfDate): Collection
+    {
+        return DB::table('accounts as a')
+            ->leftJoin('transactions as t', function ($join) use ($asOfDate) {
+                $join->on('t.account_id', '=', 'a.id')
+                    ->where('t.transaction_date', '<=', $asOfDate);
+            })
+            ->where('a.user_id', $userId)
+            ->whereNull('a.deleted_at')
+            ->groupBy('a.id', 'a.name', 'a.initial_balance')
+            ->selectRaw(
+                "a.id, a.name, a.initial_balance,
+                a.initial_balance
+                + COALESCE(SUM(CASE WHEN t.type = 'income' THEN t.amount ELSE 0 END), 0)
+                - COALESCE(SUM(CASE WHEN t.type = 'expense' THEN t.amount ELSE 0 END), 0)
+                + COALESCE((SELECT SUM(tr.amount) FROM transfers tr WHERE tr.to_account_id = a.id AND tr.user_id = ? AND tr.transfer_date <= ?), 0)
+                - COALESCE((SELECT SUM(tr.amount) FROM transfers tr WHERE tr.from_account_id = a.id AND tr.user_id = ? AND tr.transfer_date <= ?), 0)
+                - COALESCE((SELECT SUM(cip.amount) FROM card_invoice_payments cip WHERE cip.account_id = a.id AND cip.user_id = ? AND cip.paid_at <= ?), 0)
+                AS balance_as_of",
+                [$userId, $asOfDate, $userId, $asOfDate, $userId, $asOfDate]
+            )
+            ->get();
+    }
+
     public function cardExpensesByMonth(int $userId, ?int $creditCardId = null): Collection
     {
         $query = DB::table('transactions as t')

@@ -67,6 +67,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::prefix('reports')->group(function () {
         Route::get('expenses-by-category', [ReportController::class, 'expensesByCategory']);
         Route::get('balance-by-account',   [ReportController::class, 'balanceByAccount']);
+        Route::get('balance-by-account-as-of', [ReportController::class, 'balanceByAccountAsOf']);
         Route::get('card-expenses-by-month', [ReportController::class, 'cardExpensesByMonth']);
         Route::get('card-invoice',         [ReportController::class, 'cardInvoice']);
         Route::get('income-vs-expenses',   [ReportController::class, 'incomeVsExpenses']);

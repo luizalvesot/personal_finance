@@ -95,6 +95,13 @@ export interface AccountBalance {
   current_balance: string
 }
 
+export interface AccountBalanceAsOf {
+  id: number
+  name: string
+  initial_balance: string
+  balance_as_of: string
+}
+
 export interface CardExpenseByMonth {
   id: number
   name: string

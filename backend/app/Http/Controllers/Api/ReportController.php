@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Services\ReportService;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -30,6 +31,19 @@ class ReportController extends Controller
     public function balanceByAccount(Request $request): JsonResponse
     {
         $data = $this->service->balanceByAccount($request->user()->id);
+        return response()->json(['data' => $data]);
+    }
+
+    public function balanceByAccountAsOf(Request $request): JsonResponse
+    {
+        $request->validate([
+            'month' => ['required', 'date_format:Y-m'],
+        ]);
+
+        $asOfDate = Carbon::createFromFormat('Y-m', $request->month)->endOfMonth()->toDateString();
+
+        $data = $this->service->balanceByAccountAsOf($request->user()->id, $asOfDate);
+
         return response()->json(['data' => $data]);
     }
 

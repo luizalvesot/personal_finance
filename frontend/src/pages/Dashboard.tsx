@@ -4,12 +4,11 @@ import {
 } from 'recharts'
 import { TrendingUp, TrendingDown, Layers, PiggyBank, AlertCircle, CheckCircle2, X } from 'lucide-react'
 import CardChip from '../components/CardChip'
-import { getBalanceByAccount, getCardExpensesByMonth, getUpcomingInvoices, getIncomeVsExpenses } from '../api/reports'
+import { getBalanceByAccount, getBalanceByAccountAsOf, getCardExpensesByMonth, getUpcomingInvoices, getIncomeVsExpenses } from '../api/reports'
 import { getTransactions } from '../api/transactions'
 import { getAccounts } from '../api/accounts'
 import { payInvoice, unpayInvoice, getInvoicePayments } from '../api/invoicePayments'
-import { getTransfers } from '../api/transfers'
-import type { AccountBalance, Transaction, CardExpenseByMonth, UpcomingInvoice, Account, MonthSummary } from '../types'
+import type { AccountBalance, AccountBalanceAsOf, Transaction, CardExpenseByMonth, UpcomingInvoice, Account, MonthSummary } from '../types'
 
 function formatCurrency(v: number) {
   return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -83,25 +82,24 @@ export default function Dashboard() {
   const [cardRows, setCardRows] = useState<CardExpenseByMonth[]>([])
   const [upcoming, setUpcoming] = useState<UpcomingInvoice[]>([])
   const [trend, setTrend] = useState<MonthSummary[]>([])
-  const [prevMonthTransactions, setPrevMonthTransactions] = useState<Transaction[]>([])
+  const [prevBalances, setPrevBalances] = useState<AccountBalanceAsOf[]>([])
 
   const [accounts, setAccounts] = useState<Account[]>([])
-  const [paidInvoices, setPaidInvoices] = useState<{ credit_card_id: number; account_id: number; invoice_month: string; paid_at: string; amount: string }[]>([])
-  const [transfers, setTransfers] = useState<{ from_account_id: number; to_account_id: number; amount: string; transfer_date: string }[]>([])
+  const [paidInvoices, setPaidInvoices] = useState<{ credit_card_id: number; account_id: number; invoice_month: string; paid_at: string }[]>([])
   const [payModal, setPayModal] = useState<PayModal | null>(null)
   const [payForm, setPayForm] = useState({ account_id: '', amount: '', paid_at: today })
   const [payLoading, setPayLoading] = useState(false)
   const [payError, setPayError] = useState('')
 
   async function loadAll() {
-    const [bal, txs, cards, inv, paid, trendRes, prevTxs] = await Promise.all([
+    const [bal, txs, cards, inv, paid, trendRes, prevBal] = await Promise.all([
       getBalanceByAccount(),
       getTransactions({ period: selectedMonth }),
       getCardExpensesByMonth(),
       getUpcomingInvoices(),
       getInvoicePayments(),
       getIncomeVsExpenses(trendStartMonth(), today),
-      getTransactions({ period: prevMonthOf(selectedMonth) }),
+      getBalanceByAccountAsOf(prevMonthOf(selectedMonth)),
     ])
     setBalances(bal.data.data)
     setTransactions(txs.data.data)
@@ -109,12 +107,11 @@ export default function Dashboard() {
     setUpcoming(inv.data.data)
     setPaidInvoices(paid.data.data)
     setTrend(trendRes.data.data)
-    setPrevMonthTransactions(prevTxs.data.data)
+    setPrevBalances(prevBal.data.data)
   }
 
   useEffect(() => {
     getAccounts().then((a) => setAccounts(a.data.data))
-    getTransfers().then((r) => setTransfers(r.data.data))
   }, [])
 
   useEffect(() => {
@@ -202,31 +199,13 @@ export default function Dashboard() {
     name: b.name,
     projected: Number(b.current_balance) - (unpaidByAccount.get(b.id) ?? 0),
   }))
-  // Sobra do mês anterior ao filtro selecionado, por conta. Espelha exatamente os
-  // componentes que formam o saldo em balanceByAccount (backend): transações lançadas
-  // direto na conta, transferências de/para ela, e pagamentos de fatura debitados dela
-  // (compra no cartão em si não afeta a conta até a fatura ser paga).
+  // Quanto ficou em cada conta no fim do mês anterior ao filtro selecionado — saldo
+  // acumulado até aquela data (initial_balance + transações + transferências − faturas
+  // pagas), vindo pronto do backend (mesma fórmula de balanceByAccount, com corte de data).
   const previousMonth = prevMonthOf(selectedMonth)
-  const prevMonthNetByAccount = new Map<number, number>()
-  const addPrevNet = (accountId: number | null | undefined, delta: number) => {
-    if (accountId == null) return
-    prevMonthNetByAccount.set(accountId, (prevMonthNetByAccount.get(accountId) ?? 0) + delta)
-  }
-  prevMonthTransactions.forEach((t) => {
-    addPrevNet(t.account_id, t.type === 'income' ? Number(t.amount) : -Number(t.amount))
-  })
-  transfers
-    .filter((tr) => tr.transfer_date.slice(0, 7) === previousMonth)
-    .forEach((tr) => {
-      addPrevNet(tr.to_account_id, Number(tr.amount))
-      addPrevNet(tr.from_account_id, -Number(tr.amount))
-    })
-  paidInvoices
-    .filter((p) => p.paid_at.slice(0, 7) === previousMonth)
-    .forEach((p) => {
-      addPrevNet(p.account_id, -Number(p.amount))
-    })
-  const totalPrevMonthNet = balances.reduce((s, b) => s + (prevMonthNetByAccount.get(b.id) ?? 0), 0)
+  const prevBalanceByAccount = new Map<number, number>()
+  prevBalances.forEach((b) => prevBalanceByAccount.set(b.id, Number(b.balance_as_of)))
+  const totalPrevBalance = balances.reduce((s, b) => s + (prevBalanceByAccount.get(b.id) ?? 0), 0)
 
   const totalCardDebt = cardRows.filter((r) => r.mes >= currentMonth).reduce((s, r) => s + Number(r.total), 0)
   const futureInvoicesCount = cardRows.filter((r) => r.mes > currentMonth).length
@@ -324,13 +303,13 @@ export default function Dashboard() {
           <h3 className="section-title">Saldo por conta</h3>
           <div className="balance-list">
             {balances.map((b, i) => {
-              const prevNet = prevMonthNetByAccount.get(b.id) ?? 0
+              const prevBalance = prevBalanceByAccount.get(b.id) ?? 0
               return (
                 <div key={i} className={`balance-item ${selectedAccountId !== 'all' && b.id.toString() === selectedAccountId ? 'balance-item--active' : ''}`}>
                   <div className="balance-info">
                     <span className="balance-name">{b.name}</span>
                     <span className="balance-sub">
-                      Sobrou em {monthLabel(previousMonth)}: <span className={prevNet >= 0 ? 'amount-income' : 'amount-expense'}>{formatCurrency(prevNet)}</span>
+                      Ficou em {monthLabel(previousMonth)}: <span className={prevBalance >= 0 ? 'amount-income' : 'amount-expense'}>{formatCurrency(prevBalance)}</span>
                     </span>
                   </div>
                   <span className={Number(b.current_balance) >= 0 ? 'amount-income' : 'amount-expense'}>
@@ -344,9 +323,9 @@ export default function Dashboard() {
           {balances.length > 0 && (
             <div className="projection-box">
               <div className="projection-row projection-total">
-                <span>Total da sobra em {monthLabel(previousMonth)}</span>
-                <span className={totalPrevMonthNet >= 0 ? 'amount-income' : 'amount-expense'}>
-                  {formatCurrency(totalPrevMonthNet)}
+                <span>Total que ficou em {monthLabel(previousMonth)}</span>
+                <span className={totalPrevBalance >= 0 ? 'amount-income' : 'amount-expense'}>
+                  {formatCurrency(totalPrevBalance)}
                 </span>
               </div>
             </div>

@@ -1,6 +1,6 @@
 import api from './axios'
 import type {
-  ExpenseByCategory, AccountBalance, CardExpenseByMonth, MonthSummary, CardInvoice,
+  ExpenseByCategory, AccountBalance, AccountBalanceAsOf, CardExpenseByMonth, MonthSummary, CardInvoice,
   PatrimonyPoint, CategoryComparison, UpcomingInvoice,
 } from '../types'
 
@@ -11,6 +11,11 @@ export const getExpensesByCategory = (startDate: string, endDate: string) =>
 
 export const getBalanceByAccount = () =>
   api.get<{ data: AccountBalance[] }>('/reports/balance-by-account')
+
+export const getBalanceByAccountAsOf = (month: string) =>
+  api.get<{ data: AccountBalanceAsOf[] }>('/reports/balance-by-account-as-of', {
+    params: { month },
+  })
 
 export const getCardExpensesByMonth = (creditCardId?: number) =>
   api.get<{ data: CardExpenseByMonth[] }>('/reports/card-expenses-by-month', {
