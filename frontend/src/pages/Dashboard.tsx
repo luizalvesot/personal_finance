@@ -226,6 +226,7 @@ export default function Dashboard() {
     .forEach((p) => {
       addPrevNet(p.account_id, -Number(p.amount))
     })
+  const totalPrevMonthNet = balances.reduce((s, b) => s + (prevMonthNetByAccount.get(b.id) ?? 0), 0)
 
   const totalCardDebt = cardRows.filter((r) => r.mes >= currentMonth).reduce((s, r) => s + Number(r.total), 0)
   const futureInvoicesCount = cardRows.filter((r) => r.mes > currentMonth).length
@@ -339,6 +340,17 @@ export default function Dashboard() {
               )
             })}
           </div>
+
+          {balances.length > 0 && (
+            <div className="projection-box">
+              <div className="projection-row projection-total">
+                <span>Total da sobra em {monthLabel(previousMonth)}</span>
+                <span className={totalPrevMonthNet >= 0 ? 'amount-income' : 'amount-expense'}>
+                  {formatCurrency(totalPrevMonthNet)}
+                </span>
+              </div>
+            </div>
+          )}
 
           {unpaidExpenseCard > 0 && (
             <div className="projection-box">
