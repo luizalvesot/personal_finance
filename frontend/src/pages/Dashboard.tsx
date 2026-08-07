@@ -8,6 +8,7 @@ import { getBalanceByAccount, getCardExpensesByMonth, getUpcomingInvoices, getIn
 import { getTransactions } from '../api/transactions'
 import { getAccounts } from '../api/accounts'
 import { payInvoice, unpayInvoice, getInvoicePayments } from '../api/invoicePayments'
+import { getTransfers } from '../api/transfers'
 import type { AccountBalance, Transaction, CardExpenseByMonth, UpcomingInvoice, Account, MonthSummary } from '../types'
 
 function formatCurrency(v: number) {
@@ -21,7 +22,6 @@ function prevMonthOf(ym: string) {
   const [y, m] = ym.split('-').map(Number)
   return new Date(y, m - 2, 1).toISOString().slice(0, 7)
 }
-const previousMonth = prevMonthOf(currentMonth)
 
 function nextMonthLabel() {
   const [y, m] = currentMonth.split('-').map(Number)
@@ -86,20 +86,22 @@ export default function Dashboard() {
   const [prevMonthTransactions, setPrevMonthTransactions] = useState<Transaction[]>([])
 
   const [accounts, setAccounts] = useState<Account[]>([])
-  const [paidInvoices, setPaidInvoices] = useState<{ credit_card_id: number; account_id: number; invoice_month: string; paid_at: string }[]>([])
+  const [paidInvoices, setPaidInvoices] = useState<{ credit_card_id: number; account_id: number; invoice_month: string; paid_at: string; amount: string }[]>([])
+  const [transfers, setTransfers] = useState<{ from_account_id: number; to_account_id: number; amount: string; transfer_date: string }[]>([])
   const [payModal, setPayModal] = useState<PayModal | null>(null)
   const [payForm, setPayForm] = useState({ account_id: '', amount: '', paid_at: today })
   const [payLoading, setPayLoading] = useState(false)
   const [payError, setPayError] = useState('')
 
   async function loadAll() {
-    const [bal, txs, cards, inv, paid, trendRes] = await Promise.all([
+    const [bal, txs, cards, inv, paid, trendRes, prevTxs] = await Promise.all([
       getBalanceByAccount(),
       getTransactions({ period: selectedMonth }),
       getCardExpensesByMonth(),
       getUpcomingInvoices(),
       getInvoicePayments(),
       getIncomeVsExpenses(trendStartMonth(), today),
+      getTransactions({ period: prevMonthOf(selectedMonth) }),
     ])
     setBalances(bal.data.data)
     setTransactions(txs.data.data)
@@ -107,11 +109,12 @@ export default function Dashboard() {
     setUpcoming(inv.data.data)
     setPaidInvoices(paid.data.data)
     setTrend(trendRes.data.data)
+    setPrevMonthTransactions(prevTxs.data.data)
   }
 
   useEffect(() => {
     getAccounts().then((a) => setAccounts(a.data.data))
-    getTransactions({ period: previousMonth }).then((r) => setPrevMonthTransactions(r.data.data))
+    getTransfers().then((r) => setTransfers(r.data.data))
   }, [])
 
   useEffect(() => {
@@ -199,15 +202,30 @@ export default function Dashboard() {
     name: b.name,
     projected: Number(b.current_balance) - (unpaidByAccount.get(b.id) ?? 0),
   }))
-  // Sobra do mês anterior por conta: receitas menos despesas lançadas direto na conta
-  // (compras no cartão só afetam a conta quando a fatura é paga, e essa transação de
-  // pagamento já entra aqui normalmente).
+  // Sobra do mês anterior ao filtro selecionado, por conta. Espelha exatamente os
+  // componentes que formam o saldo em balanceByAccount (backend): transações lançadas
+  // direto na conta, transferências de/para ela, e pagamentos de fatura debitados dela
+  // (compra no cartão em si não afeta a conta até a fatura ser paga).
+  const previousMonth = prevMonthOf(selectedMonth)
   const prevMonthNetByAccount = new Map<number, number>()
+  const addPrevNet = (accountId: number | null | undefined, delta: number) => {
+    if (accountId == null) return
+    prevMonthNetByAccount.set(accountId, (prevMonthNetByAccount.get(accountId) ?? 0) + delta)
+  }
   prevMonthTransactions.forEach((t) => {
-    if (t.account_id == null) return
-    const delta = t.type === 'income' ? Number(t.amount) : -Number(t.amount)
-    prevMonthNetByAccount.set(t.account_id, (prevMonthNetByAccount.get(t.account_id) ?? 0) + delta)
+    addPrevNet(t.account_id, t.type === 'income' ? Number(t.amount) : -Number(t.amount))
   })
+  transfers
+    .filter((tr) => tr.transfer_date.slice(0, 7) === previousMonth)
+    .forEach((tr) => {
+      addPrevNet(tr.to_account_id, Number(tr.amount))
+      addPrevNet(tr.from_account_id, -Number(tr.amount))
+    })
+  paidInvoices
+    .filter((p) => p.paid_at.slice(0, 7) === previousMonth)
+    .forEach((p) => {
+      addPrevNet(p.account_id, -Number(p.amount))
+    })
 
   const totalCardDebt = cardRows.filter((r) => r.mes >= currentMonth).reduce((s, r) => s + Number(r.total), 0)
   const futureInvoicesCount = cardRows.filter((r) => r.mes > currentMonth).length
