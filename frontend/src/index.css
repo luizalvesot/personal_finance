@@ -247,8 +247,10 @@ a:hover { text-decoration: underline }
 
 /* ── Balance list ────────────────────────────────────────────────── */
 .balance-list { display: flex; flex-direction: column; gap: 10px }
-.balance-item { display: flex; justify-content: space-between; align-items: center; border-radius: 6px; padding: 4px 6px; margin: 0 -6px }
+.balance-item { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; border-radius: 6px; padding: 4px 6px; margin: 0 -6px }
 .balance-item--active { background: var(--surface2); font-weight: 700 }
+.balance-info { display: flex; flex-direction: column; gap: 2px }
+.balance-sub { font-size: 11px; color: var(--text-muted); font-weight: 400 }
 .balance-name { font-size: 13px }
 
 /* ── Recent list ─────────────────────────────────────────────────── */

@@ -17,6 +17,12 @@ function formatCurrency(v: number) {
 const currentMonth = new Date().toISOString().slice(0, 7)
 const today = new Date().toISOString().slice(0, 10)
 
+function prevMonthOf(ym: string) {
+  const [y, m] = ym.split('-').map(Number)
+  return new Date(y, m - 2, 1).toISOString().slice(0, 7)
+}
+const previousMonth = prevMonthOf(currentMonth)
+
 function nextMonthLabel() {
   const [y, m] = currentMonth.split('-').map(Number)
   const d = new Date(y, m, 1)
@@ -77,6 +83,7 @@ export default function Dashboard() {
   const [cardRows, setCardRows] = useState<CardExpenseByMonth[]>([])
   const [upcoming, setUpcoming] = useState<UpcomingInvoice[]>([])
   const [trend, setTrend] = useState<MonthSummary[]>([])
+  const [prevMonthTransactions, setPrevMonthTransactions] = useState<Transaction[]>([])
 
   const [accounts, setAccounts] = useState<Account[]>([])
   const [paidInvoices, setPaidInvoices] = useState<{ credit_card_id: number; account_id: number; invoice_month: string; paid_at: string }[]>([])
@@ -104,6 +111,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     getAccounts().then((a) => setAccounts(a.data.data))
+    getTransactions({ period: previousMonth }).then((r) => setPrevMonthTransactions(r.data.data))
   }, [])
 
   useEffect(() => {
@@ -191,12 +199,25 @@ export default function Dashboard() {
     name: b.name,
     projected: Number(b.current_balance) - (unpaidByAccount.get(b.id) ?? 0),
   }))
+  // Sobra do mês anterior por conta: receitas menos despesas lançadas direto na conta
+  // (compras no cartão só afetam a conta quando a fatura é paga, e essa transação de
+  // pagamento já entra aqui normalmente).
+  const prevMonthNetByAccount = new Map<number, number>()
+  prevMonthTransactions.forEach((t) => {
+    if (t.account_id == null) return
+    const delta = t.type === 'income' ? Number(t.amount) : -Number(t.amount)
+    prevMonthNetByAccount.set(t.account_id, (prevMonthNetByAccount.get(t.account_id) ?? 0) + delta)
+  })
+
   const totalCardDebt = cardRows.filter((r) => r.mes >= currentMonth).reduce((s, r) => s + Number(r.total), 0)
   const futureInvoicesCount = cardRows.filter((r) => r.mes > currentMonth).length
   const savingsRate = income > 0 ? ((income - totalExpense) / income) * 100 : null
   const savingsClass = savingsRate === null ? '' : savingsRate >= 20 ? 'amount-income' : savingsRate >= 0 ? 'amount-warning' : 'amount-expense'
 
-  const unpaidUpcoming = upcoming.filter((inv) => !inv.paid)
+  // Faturas vencidas e já pagas somem da lista após o vencimento; em aberto continuam
+  // visíveis durante toda a janela de 15 dias pós-vencimento retornada pela API.
+  const visibleUpcoming = upcoming.filter((inv) => !(inv.days_until_due < 0 && inv.paid))
+  const unpaidUpcoming = visibleUpcoming.filter((inv) => !inv.paid)
   const trendData = trend.map((r) => ({ mes: r.mes, receitas: Number(r.receitas), despesas: Number(r.despesas) }))
 
   const heroValue = selectedAccountId === 'all' ? projectedBalance : filteredBalanceSum
@@ -283,14 +304,22 @@ export default function Dashboard() {
         <div className="section">
           <h3 className="section-title">Saldo por conta</h3>
           <div className="balance-list">
-            {balances.map((b, i) => (
-              <div key={i} className={`balance-item ${selectedAccountId !== 'all' && b.id.toString() === selectedAccountId ? 'balance-item--active' : ''}`}>
-                <span className="balance-name">{b.name}</span>
-                <span className={Number(b.current_balance) >= 0 ? 'amount-income' : 'amount-expense'}>
-                  {formatCurrency(Number(b.current_balance))}
-                </span>
-              </div>
-            ))}
+            {balances.map((b, i) => {
+              const prevNet = prevMonthNetByAccount.get(b.id) ?? 0
+              return (
+                <div key={i} className={`balance-item ${selectedAccountId !== 'all' && b.id.toString() === selectedAccountId ? 'balance-item--active' : ''}`}>
+                  <div className="balance-info">
+                    <span className="balance-name">{b.name}</span>
+                    <span className="balance-sub">
+                      Sobrou em {monthLabel(previousMonth)}: <span className={prevNet >= 0 ? 'amount-income' : 'amount-expense'}>{formatCurrency(prevNet)}</span>
+                    </span>
+                  </div>
+                  <span className={Number(b.current_balance) >= 0 ? 'amount-income' : 'amount-expense'}>
+                    {formatCurrency(Number(b.current_balance))}
+                  </span>
+                </div>
+              )
+            })}
           </div>
 
           {unpaidExpenseCard > 0 && (
@@ -334,11 +363,11 @@ export default function Dashboard() {
             </div>
           )}
 
-          {upcoming.length > 0 && (
+          {visibleUpcoming.length > 0 && (
             <>
               <h3 className="section-title" style={{ marginTop: totalCardDebt > 0 ? '4px' : undefined }}>Próximos vencimentos</h3>
               <div className="upcoming-list">
-                {upcoming.map((inv) => (
+                {visibleUpcoming.map((inv) => (
                   <div key={`${inv.id}-${inv.invoice_month}`}
                     className={`upcoming-item ${!inv.paid && inv.days_until_due <= 2 ? 'upcoming-urgent' : ''} ${inv.paid ? 'upcoming-paid' : ''}`}>
                     <div className="upcoming-left">
@@ -373,13 +402,13 @@ export default function Dashboard() {
                   </div>
                 ))}
               </div>
-              {unpaidUpcoming.length === 0 && upcoming.length > 0 && (
+              {unpaidUpcoming.length === 0 && visibleUpcoming.length > 0 && (
                 <p style={{ fontSize: 12, color: '#10b981', marginTop: 4 }}>Todas as faturas do período estão pagas.</p>
               )}
             </>
           )}
 
-          <h3 className="section-title" style={{ marginTop: (upcoming.length > 0 || totalCardDebt > 0) ? '20px' : undefined }}>
+          <h3 className="section-title" style={{ marginTop: (visibleUpcoming.length > 0 || totalCardDebt > 0) ? '20px' : undefined }}>
             Últimas transações {selectedAccountId !== 'all' ? `— ${selectedAccount?.name ?? ''}` : ''} em {monthLabel(selectedMonth)}
           </h3>
           <div className="recent-list">
