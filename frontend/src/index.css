@@ -357,6 +357,9 @@ a:hover { text-decoration: underline }
 .tx-parent-label { font-size: 14px; font-weight: 700; color: var(--text-muted) }
 .tx-children { display: flex; flex-direction: column; gap: 8px; padding-left: 20px; margin-top: 4px }
 
+/* ── Recurring flag ──────────────────────────────────────────────── */
+.tx-recurring-icon { color: var(--primary); margin-right: 6px; vertical-align: -2px }
+
 /* ── Installments ────────────────────────────────────────────────── */
 .installment-group { display: flex; flex-direction: column; gap: 6px }
 .radio-group { display: flex; gap: 16px }

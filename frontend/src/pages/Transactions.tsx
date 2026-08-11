@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, type FormEvent } from 'react'
-import { Pencil, Trash2, Plus, X, ChevronDown, ChevronRight, Sparkles, SlidersHorizontal, ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react'
+import { Pencil, Trash2, Plus, X, ChevronDown, ChevronRight, Sparkles, SlidersHorizontal, ArrowUp, ArrowDown, ArrowUpDown, Repeat } from 'lucide-react'
 import { getTransactions, createTransaction, updateTransaction, deleteTransaction, suggestCategory } from '../api/transactions'
 import { getAccounts } from '../api/accounts'
 import { getCreditCards } from '../api/creditCards'
@@ -269,7 +269,12 @@ export default function Transactions() {
                 {sortedTxs(txs).map((tx) => (
                   <tr key={tx.id}>
                     <td>{tx.transaction_date.slice(8, 10)}/{tx.transaction_date.slice(5, 7)}/{tx.transaction_date.slice(0, 4)}</td>
-                    <td>{tx.description}</td>
+                    <td>
+                      {tx.is_recurring && (
+                        <Repeat size={13} className="tx-recurring-icon" title="Lançamento recorrente" />
+                      )}
+                      {tx.description}
+                    </td>
                     <td>
                       {tx.category && (
                         <span className="badge" style={{ background: tx.category.color }}>{tx.category.name}</span>

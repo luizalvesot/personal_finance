@@ -66,6 +66,7 @@ export interface Transaction {
   category_id: number
   account_id: number | null
   credit_card_id: number | null
+  is_recurring: boolean
   category: Category
   account?: Account
   credit_card?: CreditCard
