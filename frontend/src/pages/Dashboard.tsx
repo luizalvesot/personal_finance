@@ -245,8 +245,11 @@ export default function Dashboard() {
   const expenseAccount = transactions.filter((t) => t.type === 'expense' && t.account != null).reduce((s, t) => s + Number(t.amount), 0)
   const expenseCard = cardRows.filter((r) => r.mes === selectedMonth).reduce((s, r) => s + Number(r.total), 0)
   const totalExpense = expenseAccount + expenseCard
+  // Faturas em aberto = mês atual + qualquer fatura atrasada de meses anteriores ainda não
+  // paga. Não inclui parcelas futuras (mes > currentMonth) — essas só saem do saldo quando
+  // o mês delas chegar, não devem reduzir o que está disponível agora.
   const unpaidCardRows = cardRows
-    .filter((r) => r.mes === currentMonth && !paidInvoices.some((p) => p.credit_card_id === r.id && p.invoice_month === r.mes))
+    .filter((r) => r.mes <= currentMonth && !paidInvoices.some((p) => p.credit_card_id === r.id && p.invoice_month === r.mes))
   const unpaidExpenseCard = unpaidCardRows.reduce((s, r) => s + Number(r.total), 0)
   const projectedBalance = totalBalance - unpaidExpenseCard
 
