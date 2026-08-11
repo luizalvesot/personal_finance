@@ -257,10 +257,10 @@ export default function Dashboard() {
 
   const income = transactions.filter((t) => t.type === 'income').reduce((s, t) => s + Number(t.amount), 0)
   const expenseAccount = transactions.filter((t) => t.type === 'expense' && t.account != null).reduce((s, t) => s + Number(t.amount), 0)
-  // Usa a data real da compra (mesma fonte de expenseAccount), não o mês da fatura —
-  // uma compra feita em agosto não deve virar "despesa de setembro" só porque a fatura
-  // dela fecha/vence em setembro.
-  const expenseCard = transactions.filter((t) => t.type === 'expense' && t.credit_card_id != null).reduce((s, t) => s + Number(t.amount), 0)
+  // Usa o mês da fatura (ciclo de fechamento), não a data real da compra — assim bate com
+  // o valor exato que aparece na fatura do banco, ao custo de uma compra do fim do mês
+  // anterior poder entrar na fatura que fecha neste mês.
+  const expenseCard = cardRows.filter((r) => r.mes === selectedMonth).reduce((s, r) => s + Number(r.total), 0)
   const totalExpense = expenseAccount + expenseCard
   // Faturas em aberto = faturas que já fecharam (usando o dia de fechamento de cada
   // cartão, não o rótulo do mês) e ainda não foram pagas. Comparar só pelo rótulo do mês
