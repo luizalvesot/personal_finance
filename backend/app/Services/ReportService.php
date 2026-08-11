@@ -168,26 +168,48 @@ class ReportService
             ->whereNull('deleted_at')
             ->sum('initial_balance');
 
+        // Transferências entre as próprias contas do usuário não entram aqui: elas somam
+        // e subtraem o mesmo valor dentro do total, cancelando-se (mudam saldo por conta,
+        // não o patrimônio agregado). Pagamentos de fatura, porém, são saída real de caixa
+        // que nunca foi descontada antes (a compra no cartão não afeta o saldo), então
+        // precisam entrar como dedução — senão o patrimônio fica inflado após cada pagamento.
         $monthlyFlows = DB::table('transactions')
             ->where('user_id', $userId)
             ->whereNotNull('account_id')
             ->groupBy('mes')
-            ->orderBy('mes')
             ->select(
                 DB::raw("TO_CHAR(transaction_date, 'YYYY-MM') AS mes"),
                 DB::raw("SUM(CASE WHEN type = 'income' THEN amount ELSE -amount END) AS net_flow")
             )
+            ->get()
+            ->keyBy('mes')
+            ->map(fn ($row) => (float) $row->net_flow)
+            ->all();
+
+        $invoicePayments = DB::table('card_invoice_payments')
+            ->where('user_id', $userId)
+            ->groupBy('mes')
+            ->select(
+                DB::raw("TO_CHAR(paid_at, 'YYYY-MM') AS mes"),
+                DB::raw('SUM(amount) AS total')
+            )
             ->get();
+
+        foreach ($invoicePayments as $row) {
+            $monthlyFlows[$row->mes] = ($monthlyFlows[$row->mes] ?? 0) - (float) $row->total;
+        }
+
+        ksort($monthlyFlows);
 
         $cumulative = $initialBalance;
 
-        return $monthlyFlows->map(function ($row) use (&$cumulative) {
-            $cumulative += (float) $row->net_flow;
+        return collect($monthlyFlows)->map(function ($netFlow, $mes) use (&$cumulative) {
+            $cumulative += $netFlow;
             return (object) [
-                'mes'   => $row->mes,
+                'mes'   => $mes,
                 'saldo' => round($cumulative, 2),
             ];
-        });
+        })->values();
     }
 
     public function categoryComparison(int $userId, string $month1, string $month2): Collection
