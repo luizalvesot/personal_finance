@@ -55,6 +55,8 @@ export default function Transactions() {
   const [showFilters, setShowFilters] = useState(false)
   const [filterType, setFilterType] = useState('')
   const [filterPeriod, setFilterPeriod] = useState('')
+  const [filterCategory, setFilterCategory] = useState('')
+  const [filterAccountCard, setFilterAccountCard] = useState('')
 
   // Sorting
   const [sortCol, setSortCol] = useState<SortCol>('date')
@@ -74,12 +76,18 @@ export default function Transactions() {
     const params: Record<string, string> = {}
     if (filterType) params.type = filterType
     if (filterPeriod) params.period = filterPeriod
+    if (filterCategory) params.category_id = filterCategory
+    if (filterAccountCard) {
+      const [kind, id] = filterAccountCard.split(':')
+      if (kind === 'account') params.account_id = id
+      else if (kind === 'card') params.credit_card_id = id
+    }
     const res = await getTransactions(params as Parameters<typeof getTransactions>[0])
     setTransactions(res.data.data)
   }
 
   useEffect(() => { loadMeta() }, [])
-  useEffect(() => { loadTransactions() }, [filterType, filterPeriod])
+  useEffect(() => { loadTransactions() }, [filterType, filterPeriod, filterCategory, filterAccountCard])
 
   function handleDescriptionChange(value: string) {
     setForm((f) => ({ ...f, description: value }))
@@ -186,7 +194,7 @@ export default function Transactions() {
 
   const filteredCategories = categories.filter((c) => c.type === form.type)
   const isParceladoMode = form.use_card && form.type === 'expense'
-  const activeFilterCount = [filterType, filterPeriod].filter(Boolean).length
+  const activeFilterCount = [filterType, filterPeriod, filterCategory, filterAccountCard].filter(Boolean).length
 
   const [expandedMonths, setExpandedMonths] = useState<Set<string>>(new Set())
   const [showPast, setShowPast] = useState(false)
@@ -323,8 +331,21 @@ export default function Transactions() {
           </select>
           <input className="form-input filter-input" type="month" value={filterPeriod}
             onChange={(e) => setFilterPeriod(e.target.value)} />
+          <select className="form-input filter-input" value={filterCategory} onChange={(e) => setFilterCategory(e.target.value)}>
+            <option value="">Todas as categorias</option>
+            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+          <select className="form-input filter-input" value={filterAccountCard} onChange={(e) => setFilterAccountCard(e.target.value)}>
+            <option value="">Todas as contas/cartões</option>
+            <optgroup label="Contas">
+              {accounts.map((a) => <option key={`account-${a.id}`} value={`account:${a.id}`}>{a.name}</option>)}
+            </optgroup>
+            <optgroup label="Cartões">
+              {cards.map((c) => <option key={`card-${c.id}`} value={`card:${c.id}`}>{c.name}</option>)}
+            </optgroup>
+          </select>
           {activeFilterCount > 0 && (
-            <button className="btn btn-secondary" onClick={() => { setFilterType(''); setFilterPeriod('') }}>
+            <button className="btn btn-secondary" onClick={() => { setFilterType(''); setFilterPeriod(''); setFilterCategory(''); setFilterAccountCard('') }}>
               <X size={14} /> Limpar
             </button>
           )}
