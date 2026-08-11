@@ -280,8 +280,12 @@ export default function Dashboard() {
   prevBalances.forEach((b) => prevBalanceByAccount.set(b.id, Number(b.balance_as_of)))
   const totalPrevBalance = balances.reduce((s, b) => s + (prevBalanceByAccount.get(b.id) ?? 0), 0)
 
-  const totalCardDebt = cardRows.filter((r) => r.mes >= currentMonth).reduce((s, r) => s + Number(r.total), 0)
-  const futureInvoicesCount = cardRows.filter((r) => r.mes > currentMonth).length
+  // Dívida total = faturas do mês atual em diante que ainda não foram pagas; uma fatura
+  // paga não é mais dívida, mesmo que o mês dela ainda não tenha virado.
+  const debtCardRows = cardRows.filter((r) => r.mes >= currentMonth
+    && !paidInvoices.some((p) => p.credit_card_id === r.id && p.invoice_month === r.mes))
+  const totalCardDebt = debtCardRows.reduce((s, r) => s + Number(r.total), 0)
+  const futureInvoicesCount = debtCardRows.filter((r) => r.mes > currentMonth).length
   const savingsRate = income > 0 ? ((income - totalExpense) / income) * 100 : null
   const savingsClass = savingsRate === null ? '' : savingsRate >= 20 ? 'amount-income' : savingsRate >= 0 ? 'amount-warning' : 'amount-expense'
 
@@ -300,9 +304,13 @@ export default function Dashboard() {
   const greeting = greetingForHour(new Date().getHours())
   const todayLabel = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
 
+  // Limite usado = tudo que ainda não foi pago (fatura atual + parcelas futuras já
+  // comprometidas), igual à lógica de dívida total nos cartões — não só o mês atual,
+  // e descontando faturas já pagas (que liberam limite de volta).
   const cardUsage = creditCards.map((c) => {
     const used = cardRows
-      .filter((r) => r.mes === currentMonth && r.id === c.id)
+      .filter((r) => r.id === c.id && r.mes >= currentMonth
+        && !paidInvoices.some((p) => p.credit_card_id === r.id && p.invoice_month === r.mes))
       .reduce((s, r) => s + Number(r.total), 0)
     const limit = Number(c.limit)
     const pct = limit > 0 ? Math.min(100, (used / limit) * 100) : 0
