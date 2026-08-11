@@ -1,14 +1,20 @@
 import { useState, useEffect, type FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
 } from 'recharts'
-import { TrendingUp, TrendingDown, Layers, PiggyBank, Scale, AlertCircle, CheckCircle2, ChevronDown, Eye, EyeOff, X } from 'lucide-react'
+import {
+  TrendingUp, TrendingDown, Layers, PiggyBank, Scale, AlertCircle, CheckCircle2, ChevronDown,
+  Eye, EyeOff, X, Plus, ArrowLeftRight, CreditCard as CreditCardIcon,
+} from 'lucide-react'
 import CardChip from '../components/CardChip'
+import { useAuthContext } from '../contexts/AuthContext'
 import { getBalanceByAccount, getBalanceByAccountAsOf, getCardExpensesByMonth, getUpcomingInvoices, getIncomeVsExpenses } from '../api/reports'
 import { getTransactions } from '../api/transactions'
 import { getAccounts } from '../api/accounts'
+import { getCreditCards } from '../api/creditCards'
 import { payInvoice, unpayInvoice, getInvoicePayments } from '../api/invoicePayments'
-import type { AccountBalance, AccountBalanceAsOf, Transaction, CardExpenseByMonth, UpcomingInvoice, Account, MonthSummary } from '../types'
+import type { AccountBalance, AccountBalanceAsOf, Transaction, CardExpenseByMonth, UpcomingInvoice, Account, CreditCard, MonthSummary } from '../types'
 
 function formatCurrency(v: number) {
   return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -32,6 +38,31 @@ function loadMinimizedCardIds(): Set<number> {
   } catch {
     return new Set()
   }
+}
+
+const HIDE_BALANCE_KEY = 'dashboard-hide-balance'
+
+function loadHideBalance(): boolean {
+  return localStorage.getItem(HIDE_BALANCE_KEY) === 'true'
+}
+
+function greetingForHour(hour: number) {
+  if (hour < 12) return 'Bom dia'
+  if (hour < 18) return 'Boa tarde'
+  return 'Boa noite'
+}
+
+function formatDayLabel(dateStr: string) {
+  const [y, m, d] = dateStr.split('-').map(Number)
+  const date = new Date(y, m - 1, d)
+  const now = new Date()
+  const yesterday = new Date(now)
+  yesterday.setDate(now.getDate() - 1)
+  const sameDay = (a: Date, b: Date) =>
+    a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
+  if (sameDay(date, now)) return 'Hoje'
+  if (sameDay(date, yesterday)) return 'Ontem'
+  return date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' })
 }
 
 function nextMonthLabel() {
@@ -86,6 +117,9 @@ function TrendTooltip({ active, payload, label }: { active?: boolean; payload?: 
 }
 
 export default function Dashboard() {
+  const navigate = useNavigate()
+  const { user } = useAuthContext()
+
   const [selectedMonth, setSelectedMonth] = useState(currentMonth)
   const [selectedAccountId, setSelectedAccountId] = useState('all')
 
@@ -95,6 +129,7 @@ export default function Dashboard() {
   const [upcoming, setUpcoming] = useState<UpcomingInvoice[]>([])
   const [trend, setTrend] = useState<MonthSummary[]>([])
   const [prevBalances, setPrevBalances] = useState<AccountBalanceAsOf[]>([])
+  const [creditCards, setCreditCards] = useState<CreditCard[]>([])
 
   const [accounts, setAccounts] = useState<Account[]>([])
   const [paidInvoices, setPaidInvoices] = useState<{ credit_card_id: number; account_id: number; invoice_month: string; paid_at: string }[]>([])
@@ -105,6 +140,7 @@ export default function Dashboard() {
 
   const [minimizedCardIds, setMinimizedCardIds] = useState<Set<number>>(loadMinimizedCardIds)
   const [showMinimized, setShowMinimized] = useState(false)
+  const [hideBalance, setHideBalance] = useState(loadHideBalance)
 
   function toggleMinimizeCard(cardId: number) {
     setMinimizedCardIds((prev) => {
@@ -114,6 +150,17 @@ export default function Dashboard() {
       localStorage.setItem(MINIMIZED_CARDS_KEY, JSON.stringify([...next]))
       return next
     })
+  }
+
+  function toggleHideBalance() {
+    setHideBalance((prev) => {
+      localStorage.setItem(HIDE_BALANCE_KEY, String(!prev))
+      return !prev
+    })
+  }
+
+  function maskAmount(v: number) {
+    return hideBalance ? '••••••' : formatCurrency(v)
   }
 
   async function loadAll() {
@@ -137,6 +184,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     getAccounts().then((a) => setAccounts(a.data.data))
+    getCreditCards().then((r) => setCreditCards(r.data.data))
   }, [])
 
   useEffect(() => {
@@ -248,10 +296,41 @@ export default function Dashboard() {
   const heroValue = selectedAccountId === 'all' ? projectedBalance : filteredBalanceSum
   const heroLabel = selectedAccountId === 'all' ? 'Saldo disponível agora' : `Saldo disponível — ${selectedAccount?.name ?? ''}`
 
+  const firstName = user?.name?.split(' ')[0] ?? ''
+  const greeting = greetingForHour(new Date().getHours())
+  const todayLabel = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
+
+  const cardUsage = creditCards.map((c) => {
+    const used = cardRows
+      .filter((r) => r.mes === currentMonth && r.id === c.id)
+      .reduce((s, r) => s + Number(r.total), 0)
+    const limit = Number(c.limit)
+    const pct = limit > 0 ? Math.min(100, (used / limit) * 100) : 0
+    return { id: c.id, name: c.name, used, limit, pct }
+  })
+
+  // Agrupa as últimas transações por dia (extrato), assumindo que já vêm
+  // ordenadas por data (a API já ordena por transaction_date desc).
+  const recentTransactions = filteredTransactions.slice(0, 8)
+  const dayGroups: { date: string; items: Transaction[]; net: number }[] = []
+  recentTransactions.forEach((tx) => {
+    const delta = tx.type === 'income' ? Number(tx.amount) : -Number(tx.amount)
+    const last = dayGroups[dayGroups.length - 1]
+    if (last && last.date === tx.transaction_date) {
+      last.items.push(tx)
+      last.net += delta
+    } else {
+      dayGroups.push({ date: tx.transaction_date, items: [tx], net: delta })
+    }
+  })
+
   return (
     <div className="page">
       <div className="page-header">
-        <h2>Dashboard</h2>
+        <div>
+          <h2>{greeting}, {firstName}</h2>
+          <p className="page-subtitle">{todayLabel}</p>
+        </div>
         <div className="date-range">
           <select className="form-input filter-input" value={selectedAccountId}
             onChange={(e) => setSelectedAccountId(e.target.value)}>
@@ -263,15 +342,34 @@ export default function Dashboard() {
         </div>
       </div>
 
+      <div className="quick-actions">
+        <button className="quick-action-btn" onClick={() => navigate('/transactions')}>
+          <Plus size={16} /> Nova transação
+        </button>
+        {unpaidUpcoming.length > 0 && (
+          <button className="quick-action-btn" onClick={() => openPayModal(unpaidUpcoming[0])}>
+            <CreditCardIcon size={16} /> Pagar fatura
+          </button>
+        )}
+        <button className="quick-action-btn" onClick={() => navigate('/accounts')}>
+          <ArrowLeftRight size={16} /> Transferir
+        </button>
+      </div>
+
       <div className="hero-balance">
-        <div className="hero-balance-label">{heroLabel}</div>
+        <div className="hero-balance-label-row">
+          <span className="hero-balance-label">{heroLabel}</span>
+          <button className="btn-icon" title={hideBalance ? 'Mostrar saldo' : 'Ocultar saldo'} onClick={toggleHideBalance}>
+            {hideBalance ? <EyeOff size={16} /> : <Eye size={16} />}
+          </button>
+        </div>
         <div className={`hero-balance-value ${heroValue < 0 ? 'hero-balance-value--negative' : ''}`}>
-          {formatCurrency(heroValue)}
+          {maskAmount(heroValue)}
         </div>
         {selectedAccountId === 'all' && unpaidExpenseCard > 0 && (
           <div className="hero-balance-sub">
-            <span>Saldo bruto (soma das contas, sem descontar faturas): {formatCurrency(totalBalance)}</span>
-            <span>Faturas em aberto: <span className="amount-expense">− {formatCurrency(unpaidExpenseCard)}</span></span>
+            <span>Saldo bruto (soma das contas, sem descontar faturas): {maskAmount(totalBalance)}</span>
+            <span>Faturas em aberto: <span className="amount-expense">− {maskAmount(unpaidExpenseCard)}</span></span>
           </div>
         )}
       </div>
@@ -345,11 +443,11 @@ export default function Dashboard() {
                   <div className="balance-info">
                     <span className="balance-name">{b.name}</span>
                     <span className="balance-sub">
-                      Ficou em {monthLabel(previousMonth)}: <span className={prevBalance >= 0 ? 'amount-income' : 'amount-expense'}>{formatCurrency(prevBalance)}</span>
+                      Ficou em {monthLabel(previousMonth)}: <span className={prevBalance >= 0 ? 'amount-income' : 'amount-expense'}>{maskAmount(prevBalance)}</span>
                     </span>
                   </div>
                   <span className={Number(b.current_balance) >= 0 ? 'amount-income' : 'amount-expense'}>
-                    {formatCurrency(Number(b.current_balance))}
+                    {maskAmount(Number(b.current_balance))}
                   </span>
                 </div>
               )
@@ -361,7 +459,7 @@ export default function Dashboard() {
               <div className="projection-row projection-total">
                 <span>Total que ficou em {monthLabel(previousMonth)}</span>
                 <span className={totalPrevBalance >= 0 ? 'amount-income' : 'amount-expense'}>
-                  {formatCurrency(totalPrevBalance)}
+                  {maskAmount(totalPrevBalance)}
                 </span>
               </div>
             </div>
@@ -374,20 +472,20 @@ export default function Dashboard() {
                 <div className="projection-row" key={b.id}>
                   <span>{b.name}</span>
                   <span className={b.projected >= 0 ? 'amount-income' : 'amount-expense'}>
-                    {formatCurrency(b.projected)}
+                    {maskAmount(b.projected)}
                   </span>
                 </div>
               ))}
               {unallocatedUnpaid > 0 && (
                 <div className="projection-row">
                   <span>Faturas sem conta de pagamento definida</span>
-                  <span className="amount-expense">− {formatCurrency(unallocatedUnpaid)}</span>
+                  <span className="amount-expense">− {maskAmount(unallocatedUnpaid)}</span>
                 </div>
               )}
               <div className="projection-row projection-total">
                 <span>Total projetado</span>
                 <span className={projectedBalance >= 0 ? 'amount-income' : 'amount-expense'}>
-                  {formatCurrency(projectedBalance)}
+                  {maskAmount(projectedBalance)}
                 </span>
               </div>
             </div>
@@ -405,6 +503,31 @@ export default function Dashboard() {
                 )}
               </span>
               <span className="amount-expense" style={{ fontWeight: 700 }}>{formatCurrency(totalCardDebt)}</span>
+            </div>
+          )}
+
+          {cardUsage.length > 0 && (
+            <div className="card-usage-list">
+              {cardUsage.map((c) => (
+                <div className="card-usage-item" key={c.id}>
+                  <div className="card-usage-header">
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                      <CardChip name={c.name} size={20} />
+                      {c.name}
+                    </span>
+                    <span className="kpi-sub" style={{ marginTop: 0 }}>
+                      {formatCurrency(c.used)} de {formatCurrency(c.limit)}
+                    </span>
+                  </div>
+                  <div className="goal-progress-wrap">
+                    <div className="goal-progress-bar">
+                      <div className="goal-progress-fill"
+                        style={{ width: `${c.pct}%`, background: c.pct >= 90 ? 'var(--expense-color)' : c.pct >= 70 ? '#f59e0b' : 'var(--primary)' }} />
+                    </div>
+                    <span className="goal-pct">{c.pct.toFixed(0)}%</span>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
 
@@ -490,13 +613,26 @@ export default function Dashboard() {
             {filteredTransactions.length === 0 && (
               <p style={{ color: 'var(--text-muted)', padding: '8px 0', fontSize: 13 }}>Nenhuma transação neste período.</p>
             )}
-            {filteredTransactions.slice(0, 8).map((tx) => (
-              <div key={tx.id} className="recent-item">
-                <div className="recent-desc">{tx.description}</div>
-                <div className={tx.type === 'income' ? 'amount-income' : 'amount-expense'}>
-                  {tx.type === 'expense' ? '- ' : '+ '}
-                  {formatCurrency(Number(tx.amount))}
+            {dayGroups.map((group) => (
+              <div key={group.date} className="recent-day-group">
+                <div className="recent-day-header">
+                  <span>{formatDayLabel(group.date)}</span>
+                  <span className={group.net >= 0 ? 'amount-income' : 'amount-expense'}>
+                    {group.net >= 0 ? '+ ' : '- '}{formatCurrency(Math.abs(group.net))}
+                  </span>
                 </div>
+                {group.items.map((tx) => (
+                  <div key={tx.id} className="recent-item">
+                    <div className="recent-desc">
+                      <span className="tx-dot" style={{ background: tx.category.color }} />
+                      {tx.description}
+                    </div>
+                    <div className={tx.type === 'income' ? 'amount-income' : 'amount-expense'}>
+                      {tx.type === 'expense' ? '- ' : '+ '}
+                      {formatCurrency(Number(tx.amount))}
+                    </div>
+                  </div>
+                ))}
               </div>
             ))}
           </div>

@@ -127,8 +127,19 @@ a:hover { text-decoration: underline }
 
 /* ── Page ────────────────────────────────────────────────────────── */
 .page { padding: 24px; display: flex; flex-direction: column; gap: 20px }
-.page-header { display: flex; align-items: center; justify-content: space-between }
+.page-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px }
 .page-header h2 { font-size: 20px; font-weight: 600 }
+.page-subtitle { font-size: 12px; color: var(--text-muted); margin-top: 2px; text-transform: capitalize }
+
+/* ── Quick actions ───────────────────────────────────────────────── */
+.quick-actions { display: flex; gap: 10px; flex-wrap: wrap }
+.quick-action-btn {
+  display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px;
+  border-radius: 10px; border: 1px solid var(--border); background: var(--surface);
+  color: var(--text); font-size: 13px; font-weight: 500; cursor: pointer;
+  box-shadow: var(--shadow); transition: background .15s, border-color .15s;
+}
+.quick-action-btn:hover { background: var(--surface2); border-color: var(--primary) }
 
 /* ── Buttons ─────────────────────────────────────────────────────── */
 .btn {
@@ -239,12 +250,18 @@ a:hover { text-decoration: underline }
 /* ── Hero balance ────────────────────────────────────────────────── */
 .hero-balance { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 5px }
 .hero-balance-label { font-size: 13px; color: var(--text-muted); font-weight: 500 }
+.hero-balance-label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px }
 .hero-balance-value { font-size: 34px; font-weight: 800; line-height: 1.1; color: var(--income-color) }
 .hero-balance-value--negative { color: var(--expense-color) }
 .hero-balance-sub { display: flex; gap: 18px; flex-wrap: wrap; font-size: 12px; color: var(--text-muted); margin-top: 4px }
 
 /* ── Debt strip ──────────────────────────────────────────────────── */
 .debt-strip { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; background: var(--surface2); border-radius: 8px; font-size: 13px; border-left: 3px solid #f59e0b; margin-bottom: 12px }
+
+/* ── Card usage (limite do cartão) ──────────────────────────────── */
+.card-usage-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px }
+.card-usage-item { display: flex; flex-direction: column; gap: 6px }
+.card-usage-header { display: flex; align-items: center; justify-content: space-between; font-size: 13px }
 
 /* ── Balance list ────────────────────────────────────────────────── */
 .balance-list { display: flex; flex-direction: column; gap: 10px }
@@ -255,9 +272,16 @@ a:hover { text-decoration: underline }
 .balance-name { font-size: 13px }
 
 /* ── Recent list ─────────────────────────────────────────────────── */
-.recent-list { display: flex; flex-direction: column; gap: 8px }
+.recent-list { display: flex; flex-direction: column; gap: 14px }
+.recent-day-group { display: flex; flex-direction: column; gap: 2px }
+.recent-day-header {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: capitalize;
+  padding-bottom: 4px;
+}
 .recent-item { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--border) }
-.recent-desc { font-size: 13px }
+.recent-desc { font-size: 13px; display: flex; align-items: center }
+.tx-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; flex-shrink: 0 }
 
 /* ── Amount colors ───────────────────────────────────────────────── */
 .amount-income { color: var(--income-color); font-weight: 500 }
