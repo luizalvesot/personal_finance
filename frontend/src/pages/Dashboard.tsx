@@ -28,6 +28,13 @@ function prevMonthOf(ym: string) {
   return new Date(y, m - 2, 1).toISOString().slice(0, 7)
 }
 
+// Data de fechamento de uma fatura (mes = "YYYY-MM" do ciclo, não o mês de hoje):
+// o dia de fechamento do cartão dentro daquele próprio mês do ciclo.
+function closingDateOf(mes: string, closingDay: number) {
+  const [y, m] = mes.split('-').map(Number)
+  return `${y}-${String(m).padStart(2, '0')}-${String(closingDay).padStart(2, '0')}`
+}
+
 const MINIMIZED_CARDS_KEY = 'dashboard-minimized-cards'
 
 function loadMinimizedCardIds(): Set<number> {
@@ -245,11 +252,18 @@ export default function Dashboard() {
   const expenseAccount = transactions.filter((t) => t.type === 'expense' && t.account != null).reduce((s, t) => s + Number(t.amount), 0)
   const expenseCard = cardRows.filter((r) => r.mes === selectedMonth).reduce((s, r) => s + Number(r.total), 0)
   const totalExpense = expenseAccount + expenseCard
-  // Faturas em aberto = mês atual + qualquer fatura atrasada de meses anteriores ainda não
-  // paga. Não inclui parcelas futuras (mes > currentMonth) — essas só saem do saldo quando
-  // o mês delas chegar, não devem reduzir o que está disponível agora.
+  // Faturas em aberto = faturas que já fecharam (usando o dia de fechamento de cada
+  // cartão, não o rótulo do mês) e ainda não foram pagas. Comparar só pelo rótulo do mês
+  // quebra em cartões cujo vencimento cai antes do fechamento no calendário (ex.: fecha
+  // dia 26, vence dia 10) — a fatura do mês corrente ainda pode nem ter fechado.
+  const cardClosingDay = new Map<number, number>()
+  creditCards.forEach((c) => cardClosingDay.set(c.id, c.closing_day))
   const unpaidCardRows = cardRows
-    .filter((r) => r.mes <= currentMonth && !paidInvoices.some((p) => p.credit_card_id === r.id && p.invoice_month === r.mes))
+    .filter((r) => {
+      const closingDay = cardClosingDay.get(r.id)
+      const hasClosed = closingDay != null ? closingDateOf(r.mes, closingDay) <= today : r.mes <= currentMonth
+      return hasClosed && !paidInvoices.some((p) => p.credit_card_id === r.id && p.invoice_month === r.mes)
+    })
   const unpaidExpenseCard = unpaidCardRows.reduce((s, r) => s + Number(r.total), 0)
   const projectedBalance = totalBalance - unpaidExpenseCard
 
