@@ -267,8 +267,9 @@ a:hover { text-decoration: underline }
 .balance-list { display: flex; flex-direction: column; gap: 10px }
 .balance-item { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; border-radius: 6px; padding: 4px 6px; margin: 0 -6px }
 .balance-item--active { background: var(--surface2); font-weight: 700 }
-.balance-info { display: flex; flex-direction: column; gap: 2px }
-.balance-sub { font-size: 11px; color: var(--text-muted); font-weight: 400 }
+.balance-info { display: flex; flex-direction: column; gap: 4px }
+.balance-name-row { display: flex; align-items: center; gap: 8px }
+.balance-sub { font-size: 11px; color: var(--text-muted); font-weight: 400; display: flex; align-items: center; gap: 4px; flex-wrap: wrap }
 .balance-name { font-size: 13px }
 
 /* ── Recent list ─────────────────────────────────────────────────── */
@@ -368,12 +369,12 @@ a:hover { text-decoration: underline }
 
 /* ── Projection box ──────────────────────────────────────────────── */
 .projection-box {
-  margin-top: 14px; border-top: 1px dashed var(--border);
-  padding-top: 12px; display: flex; flex-direction: column; gap: 6px;
+  margin-top: 20px; border-top: 1px solid var(--border);
+  padding-top: 14px; display: flex; flex-direction: column; gap: 8px;
 }
 .projection-title { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em }
 .projection-row { display: flex; justify-content: space-between; font-size: 13px }
-.projection-total { font-weight: 600; border-top: 1px solid var(--border); padding-top: 6px; margin-top: 2px }
+.projection-total { font-weight: 600; margin-top: 6px }
 
 /* ── Bar chart ───────────────────────────────────────────────────── */
 .bar-list { display: flex; flex-direction: column; gap: 10px }

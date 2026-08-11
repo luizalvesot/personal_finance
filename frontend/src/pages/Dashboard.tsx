@@ -5,7 +5,7 @@ import {
 } from 'recharts'
 import {
   TrendingUp, TrendingDown, Layers, PiggyBank, Scale, AlertCircle, CheckCircle2, ChevronDown,
-  Eye, EyeOff, X, Plus, ArrowLeftRight, CreditCard as CreditCardIcon,
+  Eye, EyeOff, X, Plus, ArrowLeftRight, CreditCard as CreditCardIcon, ArrowUp, ArrowDown,
 } from 'lucide-react'
 import CardChip from '../components/CardChip'
 import { useAuthContext } from '../contexts/AuthContext'
@@ -33,6 +33,13 @@ function prevMonthOf(ym: string) {
 function closingDateOf(mes: string, closingDay: number) {
   const [y, m] = mes.split('-').map(Number)
   return `${y}-${String(m).padStart(2, '0')}-${String(closingDay).padStart(2, '0')}`
+}
+
+const ACCOUNT_TYPE_LABELS: Record<Account['type'], string> = {
+  checking: 'Conta corrente',
+  savings: 'Poupança',
+  cash: 'Dinheiro',
+  investment: 'Investimento',
 }
 
 const MINIMIZED_CARDS_KEY = 'dashboard-minimized-cards'
@@ -300,6 +307,9 @@ export default function Dashboard() {
   prevBalances.forEach((b) => prevBalanceByAccount.set(b.id, Number(b.balance_as_of)))
   const totalPrevBalance = balances.reduce((s, b) => s + (prevBalanceByAccount.get(b.id) ?? 0), 0)
 
+  const accountMeta = new Map<number, Account>()
+  accounts.forEach((a) => accountMeta.set(a.id, a))
+
   // Dívida total = faturas do mês atual em diante que ainda não foram pagas; uma fatura
   // paga não é mais dívida, mesmo que o mês dela ainda não tenha virado.
   const debtCardRows = cardRows.filter((r) => r.mes >= currentMonth
@@ -471,12 +481,22 @@ export default function Dashboard() {
           <div className="balance-list">
             {balances.map((b, i) => {
               const prevBalance = prevBalanceByAccount.get(b.id) ?? 0
+              const delta = Number(b.current_balance) - prevBalance
+              const meta = accountMeta.get(b.id)
               return (
                 <div key={i} className={`balance-item ${selectedAccountId !== 'all' && b.id.toString() === selectedAccountId ? 'balance-item--active' : ''}`}>
                   <div className="balance-info">
-                    <span className="balance-name">{b.name}</span>
+                    <div className="balance-name-row">
+                      <CardChip name={meta?.bank.name ?? b.name} size={20} />
+                      <span className="balance-name">{b.name}</span>
+                    </div>
                     <span className="balance-sub">
-                      Ficou em {monthLabel(previousMonth)}: <span className={prevBalance >= 0 ? 'amount-income' : 'amount-expense'}>{maskAmount(prevBalance)}</span>
+                      {meta && ACCOUNT_TYPE_LABELS[meta.type]}
+                      {meta && ' · '}
+                      <span className={delta >= 0 ? 'amount-income' : 'amount-expense'} style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+                        {delta >= 0 ? <ArrowUp size={11} /> : <ArrowDown size={11} />}
+                        {maskAmount(Math.abs(delta))} vs {fmtMonthShort(previousMonth)}
+                      </span>
                     </span>
                   </div>
                   <span className={Number(b.current_balance) >= 0 ? 'amount-income' : 'amount-expense'}>
@@ -503,7 +523,10 @@ export default function Dashboard() {
               <div className="projection-title">Saldo projetado por conta — após faturas ({nextMonthLabel()})</div>
               {projectedByAccount.map((b) => (
                 <div className="projection-row" key={b.id}>
-                  <span>{b.name}</span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    <CardChip name={accountMeta.get(b.id)?.bank.name ?? b.name} size={18} />
+                    {b.name}
+                  </span>
                   <span className={b.projected >= 0 ? 'amount-income' : 'amount-expense'}>
                     {maskAmount(b.projected)}
                   </span>
