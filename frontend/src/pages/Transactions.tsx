@@ -271,7 +271,9 @@ export default function Transactions() {
                     <td>{tx.transaction_date.slice(8, 10)}/{tx.transaction_date.slice(5, 7)}/{tx.transaction_date.slice(0, 4)}</td>
                     <td>
                       {tx.is_recurring && (
-                        <Repeat size={13} className="tx-recurring-icon" title="Lançamento recorrente" />
+                        <span title="Lançamento recorrente">
+                          <Repeat size={13} className="tx-recurring-icon" />
+                        </span>
                       )}
                       {tx.description}
                     </td>

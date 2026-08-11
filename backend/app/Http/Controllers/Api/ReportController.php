@@ -28,6 +28,22 @@ class ReportController extends Controller
         return response()->json(['data' => $data]);
     }
 
+    public function incomeByCategory(Request $request): JsonResponse
+    {
+        $request->validate([
+            'start_date' => ['required', 'date'],
+            'end_date'   => ['required', 'date', 'after_or_equal:start_date'],
+        ]);
+
+        $data = $this->service->incomeByCategory(
+            $request->user()->id,
+            $request->start_date,
+            $request->end_date,
+        );
+
+        return response()->json(['data' => $data]);
+    }
+
     public function balanceByAccount(Request $request): JsonResponse
     {
         $data = $this->service->balanceByAccount($request->user()->id);

@@ -22,6 +22,19 @@ class ReportService
             ->get();
     }
 
+    public function incomeByCategory(int $userId, string $startDate, string $endDate): Collection
+    {
+        return DB::table('transactions as t')
+            ->join('categories as c', 't.category_id', '=', 'c.id')
+            ->where('t.type', 'income')
+            ->where('t.user_id', $userId)
+            ->whereBetween('t.transaction_date', [$startDate, $endDate])
+            ->groupBy('c.id', 'c.name', 'c.color')
+            ->orderByDesc('total')
+            ->select('c.id as category_id', 'c.name', 'c.color', DB::raw('SUM(t.amount) AS total'))
+            ->get();
+    }
+
     public function balanceByAccount(int $userId): Collection
     {
         return DB::table('accounts as a')

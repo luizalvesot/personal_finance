@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react'
 import {
-  LineChart, Line, BarChart, Bar,
+  LineChart, Line, BarChart, Bar, Sankey,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
 } from 'recharts'
 import {
-  getExpensesByCategory, getIncomeVsExpenses, getCardExpensesByMonth,
+  getExpensesByCategory, getIncomeByCategory, getIncomeVsExpenses, getCardExpensesByMonth,
   getPatrimonyEvolution, getCategoryComparison,
 } from '../api/reports'
 import { getInvoicePayments } from '../api/invoicePayments'
@@ -35,6 +35,41 @@ const BAR1_COLOR    = '#3b82f6'
 const BAR2_COLOR    = '#f59e0b'
 const TOOLTIP_STYLE = { background: '#1f2937', border: '1px solid #374151', borderRadius: 8 }
 
+interface SankeyNodePayload {
+  name: string
+  color: string
+  side: 'left' | 'middle' | 'right'
+}
+
+function SankeyNode({ x, y, width, height, payload }: { x: number; y: number; width: number; height: number; payload: SankeyNodePayload }) {
+  if (payload.side === 'middle') {
+    return (
+      <g>
+        <rect x={x} y={y} width={width} height={height} fill={payload.color} rx={2} />
+        <text x={x + width / 2} y={y - 8} textAnchor="middle" fontSize={12} fontWeight={600} fill="#94a3b8">
+          {payload.name}
+        </text>
+      </g>
+    )
+  }
+  const isLeft = payload.side === 'left'
+  return (
+    <g>
+      <rect x={x} y={y} width={width} height={height} fill={payload.color} rx={2} />
+      <text
+        x={isLeft ? x - 8 : x + width + 8}
+        y={y + height / 2}
+        dy="0.35em"
+        textAnchor={isLeft ? 'end' : 'start'}
+        fontSize={12}
+        fill="#94a3b8"
+      >
+        {payload.name}
+      </text>
+    </g>
+  )
+}
+
 function CurrencyTooltip({ active, payload, label }: { active?: boolean; payload?: { value: number; name: string; color: string }[]; label?: string }) {
   if (!active || !payload?.length) return null
   return (
@@ -53,6 +88,7 @@ export default function Reports() {
   const [startDate, setStartDate]   = useState(defaultStart)
   const [endDate, setEndDate]       = useState(defaultEnd)
   const [byCategory, setByCategory] = useState<ExpenseByCategory[]>([])
+  const [incomeByCategory, setIncomeByCategory] = useState<ExpenseByCategory[]>([])
   const [monthSummary, setMonthSummary] = useState<MonthSummary[]>([])
   const [cardMonthly, setCardMonthly]   = useState<CardExpenseByMonth[]>([])
   const [patrimony, setPatrimony]       = useState<PatrimonyPoint[]>([])
@@ -68,6 +104,7 @@ export default function Reports() {
 
   useEffect(() => {
     getExpensesByCategory(startDate, endDate).then((r) => setByCategory(r.data.data))
+    getIncomeByCategory(startDate, endDate).then((r) => setIncomeByCategory(r.data.data))
     getIncomeVsExpenses(startDate, endDate).then((r) => setMonthSummary(r.data.data))
     getCardExpensesByMonth().then((r) => setCardMonthly(r.data.data))
   }, [startDate, endDate])
@@ -77,6 +114,21 @@ export default function Reports() {
   }, [cmpMonth1, cmpMonth2])
 
   const totalExpenses = byCategory.reduce((s, c) => s + Number(c.total), 0)
+
+  // Sankey: receitas por categoria → Total do período → despesas por categoria.
+  const sankeyIncome = incomeByCategory.filter((c) => Number(c.total) > 0)
+  const sankeyExpense = byCategory.filter((c) => Number(c.total) > 0)
+  const sankeyData = {
+    nodes: [
+      ...sankeyIncome.map((c) => ({ name: c.name, color: c.color, side: 'left' as const })),
+      { name: 'Total', color: '#6b7280', side: 'middle' as const },
+      ...sankeyExpense.map((c) => ({ name: c.name, color: c.color, side: 'right' as const })),
+    ],
+    links: [
+      ...sankeyIncome.map((c, i) => ({ source: i, target: sankeyIncome.length, value: Number(c.total) })),
+      ...sankeyExpense.map((c, i) => ({ source: sankeyIncome.length, target: sankeyIncome.length + 1 + i, value: Number(c.total) })),
+    ],
+  }
 
   return (
     <div className="page">
@@ -232,6 +284,29 @@ export default function Reports() {
               <Bar dataKey="total1" name={fmtMonth(cmpMonth1)} fill={BAR1_COLOR} radius={[4, 4, 0, 0]} />
               <Bar dataKey="total2" name={fmtMonth(cmpMonth2)} fill={BAR2_COLOR} radius={[4, 4, 0, 0]} />
             </BarChart>
+          </ResponsiveContainer>
+        )}
+      </div>
+
+      {/* Linha 4 ── Fluxo de dinheiro (Sankey) */}
+      <div className="section full-width" style={{ marginTop: 20 }}>
+        <h3 className="section-title">Fluxo de dinheiro (receitas → despesas)</h3>
+        {sankeyIncome.length === 0 || sankeyExpense.length === 0 ? (
+          <p style={{ color: 'var(--text-muted)', padding: '16px 0' }}>
+            Sem receitas e despesas suficientes no período para montar o fluxo.
+          </p>
+        ) : (
+          <ResponsiveContainer width="100%" height={360}>
+            <Sankey
+              data={sankeyData}
+              nodePadding={24}
+              nodeWidth={12}
+              margin={{ top: 8, right: 130, bottom: 8, left: 130 }}
+              link={{ stroke: '#475569', strokeOpacity: 0.35 }}
+              node={SankeyNode}
+            >
+              <Tooltip formatter={(value: number) => formatCurrency(value)} contentStyle={TOOLTIP_STYLE} />
+            </Sankey>
           </ResponsiveContainer>
         )}
       </div>

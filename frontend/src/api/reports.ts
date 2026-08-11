@@ -9,6 +9,11 @@ export const getExpensesByCategory = (startDate: string, endDate: string) =>
     params: { start_date: startDate, end_date: endDate },
   })
 
+export const getIncomeByCategory = (startDate: string, endDate: string) =>
+  api.get<{ data: ExpenseByCategory[] }>('/reports/income-by-category', {
+    params: { start_date: startDate, end_date: endDate },
+  })
+
 export const getBalanceByAccount = () =>
   api.get<{ data: AccountBalance[] }>('/reports/balance-by-account')
 
