@@ -250,7 +250,10 @@ export default function Dashboard() {
 
   const income = transactions.filter((t) => t.type === 'income').reduce((s, t) => s + Number(t.amount), 0)
   const expenseAccount = transactions.filter((t) => t.type === 'expense' && t.account != null).reduce((s, t) => s + Number(t.amount), 0)
-  const expenseCard = cardRows.filter((r) => r.mes === selectedMonth).reduce((s, r) => s + Number(r.total), 0)
+  // Usa a data real da compra (mesma fonte de expenseAccount), não o mês da fatura —
+  // uma compra feita em agosto não deve virar "despesa de setembro" só porque a fatura
+  // dela fecha/vence em setembro.
+  const expenseCard = transactions.filter((t) => t.type === 'expense' && t.credit_card_id != null).reduce((s, t) => s + Number(t.amount), 0)
   const totalExpense = expenseAccount + expenseCard
   // Faturas em aberto = faturas que já fecharam (usando o dia de fechamento de cada
   // cartão, não o rótulo do mês) e ainda não foram pagas. Comparar só pelo rótulo do mês
@@ -391,10 +394,15 @@ export default function Dashboard() {
         <div className={`hero-balance-value ${heroValue < 0 ? 'hero-balance-value--negative' : ''}`}>
           {maskAmount(heroValue)}
         </div>
-        {selectedAccountId === 'all' && unpaidExpenseCard > 0 && (
+        {selectedAccountId === 'all' && (
           <div className="hero-balance-sub">
             <span>Saldo bruto (soma das contas, sem descontar faturas): {maskAmount(totalBalance)}</span>
-            <span>Faturas em aberto: <span className="amount-expense">− {maskAmount(unpaidExpenseCard)}</span></span>
+            <span>
+              Faturas em aberto:{' '}
+              <span className={unpaidExpenseCard > 0 ? 'amount-expense' : 'amount-income'}>
+                {unpaidExpenseCard > 0 ? '− ' : ''}{maskAmount(unpaidExpenseCard)}
+              </span>
+            </span>
           </div>
         )}
       </div>
