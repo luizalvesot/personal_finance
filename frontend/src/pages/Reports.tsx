@@ -95,7 +95,7 @@ export default function Reports() {
         <div className="section">
           <h3 className="section-title">Receitas × Despesas por mês</h3>
           <div className="table-wrapper">
-            <table className="table">
+            <table className="table table--striped">
               <thead>
                 <tr>
                   <th>Mês</th>
@@ -124,7 +124,7 @@ export default function Reports() {
         <div className="section">
           <h3 className="section-title">Gastos no cartão por mês</h3>
           <div className="table-wrapper">
-            <table className="table">
+            <table className="table table--striped">
               <thead>
                 <tr>
                   <th>Cartão</th>
