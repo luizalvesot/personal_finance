@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 import {
   LayoutDashboard,
   ArrowLeftRight,
@@ -14,6 +14,8 @@ import {
   ChevronRight,
 } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
+import lockupOnDark from '../../assets/logo/lockup-on-dark.svg'
+import iconMonoDark from '../../assets/logo/icon-mono-dark.svg'
 
 const nav = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -35,7 +37,7 @@ interface SidebarProps {
 }
 
 export default function Sidebar({ open, onClose, collapsed, onToggleCollapse }: SidebarProps) {
-  const { logout, user } = useAuth()
+  const { logout } = useAuth()
 
   const cls = [
     'sidebar',
@@ -46,9 +48,13 @@ export default function Sidebar({ open, onClose, collapsed, onToggleCollapse }: 
   return (
     <aside className={cls}>
       <div className="sidebar-top">
-        <div className="sidebar-brand">
-          <span className="sidebar-brand-text">Finanças</span>
-        </div>
+        <Link to="/" className="sidebar-brand" onClick={onClose}>
+          {collapsed ? (
+            <img src={iconMonoDark} alt="Personal Finance" style={{ height: 34, width: 'auto' }} />
+          ) : (
+            <img src={lockupOnDark} alt="Personal Finance" style={{ height: 40, width: 'auto' }} />
+          )}
+        </Link>
         <button
           className="sidebar-collapse-btn"
           onClick={onToggleCollapse}
@@ -58,10 +64,7 @@ export default function Sidebar({ open, onClose, collapsed, onToggleCollapse }: 
           {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
         </button>
       </div>
-
-      {!collapsed && (
-        <div className="sidebar-user">{user?.name}</div>
-      )}
+      <div style={{ height: 1, background: 'var(--border)', marginBottom: 8, flexShrink: 0 }} />
 
       <nav className="sidebar-nav">
         {nav.map(({ to, label, icon: Icon }) => (

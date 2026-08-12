@@ -37,7 +37,6 @@ a:hover { text-decoration: underline }
 .sidebar--collapsed .sidebar-top { justify-content: center; padding: 0 0 4px }
 
 .sidebar-brand { display: flex; align-items: center; overflow: hidden }
-.sidebar-brand-text { font-size: 18px; font-weight: 700; color: var(--sidebar-fg); white-space: nowrap }
 
 .sidebar-collapse-btn {
   display: flex; align-items: center; justify-content: center;
@@ -48,10 +47,6 @@ a:hover { text-decoration: underline }
 /* No mobile, esconde o botão de colapso (o drawer tem seu próprio comportamento) */
 @media (max-width: 768px) { .sidebar-collapse-btn { display: none } }
 
-.sidebar-user {
-  font-size: 12px; color: var(--sidebar-fg); padding: 0 20px 16px;
-  border-bottom: 1px solid color-mix(in srgb, var(--sidebar-fg) 15%, transparent); margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
 .sidebar-nav { flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 0 8px }
 .sidebar-link {
   display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px;
