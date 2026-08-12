@@ -126,7 +126,7 @@ export default function Recurring() {
           <button className="btn btn-primary" onClick={handleGenerateAll} disabled={generating}>
             <RefreshCcw size={15} /> {generating ? 'Gerando…' : 'Gerar todos'}
           </button>
-          {genMsg && <span style={{ fontSize: 13, color: '#10b981' }}>{genMsg}</span>}
+          {genMsg && <span style={{ fontSize: 13, color: 'var(--success)' }}>{genMsg}</span>}
         </div>
       )}
 
@@ -195,7 +195,7 @@ export default function Recurring() {
                       {!r.active ? (
                         <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Inativo</span>
                       ) : r.generated_this_month ? (
-                        <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#10b981', fontSize: 12 }}>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: 'var(--success)', fontSize: 12 }}>
                           <CheckCircle2 size={14} /> Gerado
                         </span>
                       ) : (

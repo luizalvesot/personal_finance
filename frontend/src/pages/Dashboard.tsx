@@ -107,10 +107,10 @@ function trendStartMonth() {
   return d.toISOString().slice(0, 10)
 }
 
-const AXIS_COLOR = '#6b7280'
-const GRID_COLOR = '#374151'
-const INCOME_COLOR = '#22c55e'
-const EXPENSE_COLOR = '#ef4444'
+const AXIS_COLOR = 'var(--text-muted)'
+const GRID_COLOR = 'var(--border)'
+const INCOME_COLOR = 'var(--income)'
+const EXPENSE_COLOR = 'var(--expense)'
 
 interface PayModal {
   inv: UpcomingInvoice
@@ -119,8 +119,8 @@ interface PayModal {
 function TrendTooltip({ active, payload, label }: { active?: boolean; payload?: { value: number; name: string; color: string }[]; label?: string }) {
   if (!active || !payload?.length) return null
   return (
-    <div style={{ background: '#1f2937', border: '1px solid #374151', borderRadius: 8, padding: '10px 14px', fontSize: 13 }}>
-      <p style={{ color: '#d1d5db', marginBottom: 6 }}>{label ? fmtMonthShort(label) : ''}</p>
+    <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, padding: '10px 14px', fontSize: 13 }}>
+      <p style={{ color: 'var(--text)', marginBottom: 6 }}>{label ? fmtMonthShort(label) : ''}</p>
       {payload.map((p) => (
         <p key={p.name} style={{ color: p.color, margin: '2px 0' }}>
           {p.name}: {formatCurrency(p.value)}
@@ -317,7 +317,9 @@ export default function Dashboard() {
   const totalCardDebt = debtCardRows.reduce((s, r) => s + Number(r.total), 0)
   const futureInvoicesCount = debtCardRows.filter((r) => r.mes > currentMonth).length
   const savingsRate = income > 0 ? ((income - totalExpense) / income) * 100 : null
-  const savingsClass = savingsRate === null ? '' : savingsRate >= 20 ? 'amount-income' : savingsRate >= 0 ? 'amount-warning' : 'amount-expense'
+  // Status de saúde financeira (Saudável/Atenção/Déficit), não é receita/despesa em si —
+  // usa os tokens de status (success/invoice/danger), não income/expense.
+  const savingsColor = savingsRate === null ? 'var(--text-muted)' : savingsRate >= 20 ? 'var(--success)' : savingsRate >= 0 ? 'var(--invoice)' : 'var(--danger)'
 
   // Faturas vencidas e já pagas somem da lista após o vencimento; em aberto continuam
   // visíveis durante toda a janela de 15 dias pós-vencimento retornada pela API.
@@ -409,7 +411,7 @@ export default function Dashboard() {
             <span>Saldo bruto (soma das contas, sem descontar faturas): {maskAmount(totalBalance)}</span>
             <span>
               Faturas em aberto:{' '}
-              <span className={unpaidExpenseCard > 0 ? 'amount-expense' : 'amount-income'}>
+              <span style={{ color: unpaidExpenseCard > 0 ? 'var(--invoice)' : 'var(--success)', fontWeight: 500 }}>
                 {unpaidExpenseCard > 0 ? '− ' : ''}{maskAmount(unpaidExpenseCard)}
               </span>
             </span>
@@ -447,7 +449,7 @@ export default function Dashboard() {
             <PiggyBank size={17} className="kpi-icon" />
             <div className="kpi-label">Taxa de economia</div>
           </div>
-          <div className={`kpi-value ${savingsClass}`}>
+          <div className="kpi-value" style={{ color: savingsColor }}>
             {savingsRate === null ? '—' : `${savingsRate.toFixed(1)}%`}
           </div>
           <div className="kpi-sub">
@@ -578,7 +580,7 @@ export default function Dashboard() {
                   <div className="goal-progress-wrap">
                     <div className="goal-progress-bar">
                       <div className="goal-progress-fill"
-                        style={{ width: `${c.pct}%`, background: c.pct >= 90 ? 'var(--expense-color)' : c.pct >= 70 ? '#f59e0b' : 'var(--primary)' }} />
+                        style={{ width: `${c.pct}%`, background: c.pct >= 90 ? 'var(--expense)' : c.pct >= 70 ? 'var(--invoice)' : 'var(--success)' }} />
                     </div>
                     <span className="goal-pct">{c.pct.toFixed(0)}%</span>
                   </div>
@@ -609,12 +611,12 @@ export default function Dashboard() {
                         </div>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <span className={inv.paid ? 'amount-income' : 'amount-expense'}>
+                        <span style={{ color: inv.paid ? 'var(--success)' : 'var(--invoice)', fontWeight: 500 }}>
                           {formatCurrency(inv.invoice_total)}
                         </span>
                         {inv.paid ? (
                           <button className="btn btn-icon" title="Desfazer pagamento"
-                            onClick={() => handleUnpay(inv)} style={{ color: '#10b981' }}>
+                            onClick={() => handleUnpay(inv)} style={{ color: 'var(--success)' }}>
                             <X size={14} />
                           </button>
                         ) : (
@@ -633,7 +635,7 @@ export default function Dashboard() {
                 </div>
               )}
               {unpaidUpcoming.length === 0 && visibleUpcoming.length > 0 && (
-                <p style={{ fontSize: 12, color: '#10b981', marginTop: 4 }}>Todas as faturas do período estão pagas.</p>
+                <p style={{ fontSize: 12, color: 'var(--success)', marginTop: 4 }}>Todas as faturas do período estão pagas.</p>
               )}
               {minimizedUpcoming.length > 0 && (
                 <div className="minimized-dropdown">

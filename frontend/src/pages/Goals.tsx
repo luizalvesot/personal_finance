@@ -116,7 +116,7 @@ export default function Goals() {
 
                 <div className="goal-progress-wrap">
                   <div className="goal-progress-bar">
-                    <div className="goal-progress-fill" style={{ width: `${pct}%`, background: pct >= 100 ? '#10b981' : 'var(--primary)' }} />
+                    <div className="goal-progress-fill" style={{ width: `${pct}%`, background: pct >= 100 ? 'var(--success)' : 'var(--brand)' }} />
                   </div>
                   <span className="goal-pct">{pct.toFixed(0)}%</span>
                 </div>
@@ -133,7 +133,7 @@ export default function Goals() {
                     {remaining > 0 && <span>Faltam {formatCurrency(remaining)}</span>}
                   </div>
                 )}
-                {pct >= 100 && <p style={{ color: '#10b981', fontWeight: 600, fontSize: 13, marginTop: 4 }}>Meta atingida! 🎉</p>}
+                {pct >= 100 && <p style={{ color: 'var(--success)', fontWeight: 600, fontSize: 13, marginTop: 4 }}>Meta atingida! 🎉</p>}
 
                 {updatingId === g.id ? (
                   <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>

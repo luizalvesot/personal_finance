@@ -287,7 +287,7 @@ function highlight(text: string, query: string) {
     <>
       {parts.map((p, i) =>
         p.toLowerCase() === query.toLowerCase()
-          ? <mark key={i} style={{ background: '#fde68a', color: '#92400e', borderRadius: 2, padding: '0 1px' }}>{p}</mark>
+          ? <mark key={i} style={{ background: 'var(--invoice-bg)', color: 'var(--invoice-fg)', borderRadius: 2, padding: '0 1px' }}>{p}</mark>
           : p
       )}
     </>
@@ -372,7 +372,7 @@ export default function HelpModal({ onClose }: HelpModalProps) {
               <div key={section} style={{ marginBottom: 28 }}>
                 <div style={{
                   fontSize: 11, fontWeight: 700, textTransform: 'uppercase',
-                  letterSpacing: '0.08em', color: 'var(--primary)',
+                  letterSpacing: '0.08em', color: 'var(--text-muted)',
                   marginBottom: 12, paddingBottom: 6,
                   borderBottom: '1px solid var(--border)',
                 }}>
@@ -382,7 +382,7 @@ export default function HelpModal({ onClose }: HelpModalProps) {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                   {topics.map((topic) => (
                     <div key={topic.title} style={{
-                      background: 'var(--surface2)',
+                      background: 'var(--surface-2)',
                       borderRadius: 'var(--radius)',
                       padding: '12px 16px',
                       border: '1px solid var(--border)',
@@ -393,7 +393,7 @@ export default function HelpModal({ onClose }: HelpModalProps) {
                       <ul style={{ display: 'flex', flexDirection: 'column', gap: 5, paddingLeft: 0, listStyle: 'none' }}>
                         {topic.body.map((line, i) => (
                           <li key={i} style={{ fontSize: 13, color: 'var(--text-muted)', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-                            <span style={{ color: 'var(--primary)', marginTop: 1, flexShrink: 0 }}>·</span>
+                            <span style={{ color: 'var(--text-muted)', marginTop: 1, flexShrink: 0 }}>·</span>
                             <span style={{ color: 'var(--text)' }}>{renderLine(line, query.trim())}</span>
                           </li>
                         ))}

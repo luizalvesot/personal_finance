@@ -1,0 +1,144 @@
+/* Design tokens — sistema de finanças pessoais
+   4 paletas em tons de verde. Troque o data-theme no <html> para alternar.
+   Padrão: verde petróleo (teal). */
+
+:root,
+[data-theme="teal"] {
+  /* marca */
+  --brand-50:  #F0FDFA;
+  --brand-100: #CCFBF1;
+  --brand-300: #5EEAD4;
+  --brand-500: #14B8A6;
+  --brand-700: #0F766E;
+  --brand-800: #115E59;
+  --brand-900: #134E4A;
+  --brand:        var(--brand-700);
+  --brand-hover:  var(--brand-800);
+  --on-brand:     #FFFFFF;
+
+  /* superfícies (neutros quentes) */
+  --bg:        #FAFAF9;
+  --surface:   #FFFFFF;
+  --surface-2: #F5F5F4;
+  --sidebar:   var(--brand-900);
+  --sidebar-fg:#CCFBF1;
+
+  /* texto e bordas */
+  --text:      #1C1917;
+  --text-muted:#57534E;
+  --text-soft: #A8A29E;
+  --border:    #E7E5E4;
+  --border-strong: #D6D3D1;
+
+  /* semântico financeiro */
+  --income:      #15803D;
+  --income-bg:   #DCFCE7;
+  --income-fg:   #14532D;
+  --expense:     #B91C1C;
+  --expense-bg:  #FEE2E2;
+  --expense-fg:  #7F1D1D;
+  --invoice:     #B45309;  /* fatura aberta / vencimento próximo */
+  --invoice-bg:  #FEF3C7;
+  --invoice-fg:  #78350F;
+  --info:        #1D4ED8;
+  --info-bg:     #DBEAFE;
+
+  /* status de UI (distinto de fluxo financeiro income/expense) */
+  --success:     var(--brand-800);
+  --success-bg:  var(--brand-100);
+  --success-fg:  var(--brand-800);
+  --danger:      #DC2626;
+  --danger-bg:   #FEF2F2;
+  --danger-fg:   #991B1B;
+
+  /* foco */
+  --focus-ring: 0 0 0 3px rgba(15, 118, 110, 0.28);
+}
+
+[data-theme="emerald"] {
+  --brand-50:#ECFDF5; --brand-100:#D1FAE5; --brand-300:#6EE7B7; --brand-500:#10B981;
+  --brand-700:#047857; --brand-800:#065F46; --brand-900:#064E3B;
+  --brand: var(--brand-700); --brand-hover: var(--brand-800); --on-brand:#FFFFFF;
+
+  --bg:#F8FAFC; --surface:#FFFFFF; --surface-2:#F1F5F9;
+  --sidebar: var(--brand-900); --sidebar-fg:#6EE7B7;
+
+  --text:#0F172A; --text-muted:#64748B; --text-soft:#94A3B8;
+  --border:#E2E8F0; --border-strong:#CBD5E1;
+
+  --income:#059669; --income-bg:#D1FAE5; --income-fg:#065F46;
+  --expense:#DC2626; --expense-bg:#FEE2E2; --expense-fg:#991B1B;
+  --invoice:#D97706; --invoice-bg:#FEF3C7; --invoice-fg:#92400E;
+  --info:#2563EB; --info-bg:#DBEAFE;
+  --success: var(--brand-800); --success-bg: var(--brand-100); --success-fg: var(--brand-800);
+  --danger:#DC2626; --danger-bg:#FEF2F2; --danger-fg:#991B1B;
+  --focus-ring: 0 0 0 3px rgba(4, 120, 87, 0.28);
+}
+
+[data-theme="forest"] {
+  --brand-50:#F3F7F4; --brand-100:#D8F3DC; --brand-300:#95D5B2; --brand-500:#52B788;
+  --brand-700:#2D6A4F; --brand-800:#1B4332; --brand-900:#081C15;
+  --brand: var(--brand-700); --brand-hover: var(--brand-800); --on-brand:#FFFFFF;
+
+  --bg:#F3F7F4; --surface:#FFFFFF; --surface-2:#EAF0EC;
+  --sidebar: var(--brand-800); --sidebar-fg:#95D5B2;
+
+  --text:#1F2421; --text-muted:#5A655D; --text-soft:#93A099;
+  --border:#DDE5DE; --border-strong:#C6D2C9;
+
+  --income:#40916C; --income-bg:#D8F3DC; --income-fg:#1B4332;
+  --expense:#A4161A; --expense-bg:#F8DDDD; --expense-fg:#6A0F12;
+  --invoice:#BC6C25; --invoice-bg:#FAEBD7; --invoice-fg:#6B3B10;
+  --info:#1D4E89; --info-bg:#DCE8F5;
+  --success: var(--brand-800); --success-bg: var(--brand-100); --success-fg: var(--brand-800);
+  --danger:#E11D48; --danger-bg:#FFE4E6; --danger-fg:#9F1239;
+  --focus-ring: 0 0 0 3px rgba(45, 106, 79, 0.28);
+}
+
+[data-theme="navy"] {
+  --brand-50:#EDF7F2; --brand-100:#C8EBDB; --brand-300:#5FC49E; --brand-500:#12805C;
+  --brand-700:#0B4F39; --brand-800:#0A4231; --brand-900:#073226;
+  --brand:#12805C; --brand-hover:#0B4F39; --on-brand:#FFFFFF;
+
+  --bg:#F6F8FA; --surface:#FFFFFF; --surface-2:#EDF1F5;
+  --sidebar:#0B1F33; --sidebar-fg:#C8EBDB;
+
+  --text:#0B1F33; --text-muted:#5B6B7C; --text-soft:#94A3B8;
+  --border:#E2E8F0; --border-strong:#CBD5E1;
+
+  --income:#12805C; --income-bg:#C8EBDB; --income-fg:#0B4F39;
+  --expense:#DC2626; --expense-bg:#FEE2E2; --expense-fg:#991B1B;
+  --invoice:#CA8A04; --invoice-bg:#FEF9C3; --invoice-fg:#713F12;
+  --info:#334155; --info-bg:#E2E8F0;
+  --success: var(--brand-800); --success-bg: var(--brand-100); --success-fg: var(--brand-800);
+  --danger:#DC2626; --danger-bg:#FEF2F2; --danger-fg:#991B1B;
+  --focus-ring: 0 0 0 3px rgba(18, 128, 92, 0.28);
+}
+
+/* Dark mode do tema padrão (teal) */
+[data-theme="teal"][data-mode="dark"],
+[data-mode="dark"] {
+  --brand: #2DD4BF;
+  --brand-hover: #5EEAD4;
+  --on-brand: #042F2E;
+
+  --bg:#0C0A09; --surface:#1C1917; --surface-2:#292524;
+  --sidebar:#0F1F1D; --sidebar-fg:#5EEAD4;
+
+  --text:#FAFAF9; --text-muted:#A8A29E; --text-soft:#78716C;
+  --border:#292524; --border-strong:#44403C;
+
+  --income:#4ADE80; --income-bg:#14532D; --income-fg:#DCFCE7;
+  --expense:#F87171; --expense-bg:#7F1D1D; --expense-fg:#FEE2E2;
+  --invoice:#FBBF24; --invoice-bg:#78350F; --invoice-fg:#FEF3C7;
+  --info:#60A5FA; --info-bg:#1E3A8A;
+  --success: var(--brand-300); --success-bg: var(--brand-900); --success-fg: var(--brand-100);
+  --danger:#FCA5A5; --danger-bg:#450A0A; --danger-fg:#FEE2E2;
+}
+
+/* Paleta categórica para gráficos (categories.color)
+   Ordem fixa — não cicle cores por ranking, associe ao id da categoria. */
+:root {
+  --cat-1:#0F766E; --cat-2:#EA580C; --cat-3:#2563EB; --cat-4:#CA8A04;
+  --cat-5:#7C3AED; --cat-6:#DB2777; --cat-7:#0891B2; --cat-8:#65A30D;
+}

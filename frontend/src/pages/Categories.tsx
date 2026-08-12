@@ -13,15 +13,23 @@ const PALETTE = [
   '#34d399', '#a3e635',
 ]
 
+// Espelha os valores de --cat-1..--cat-8 (src/styles/theme.css) — precisa ser hex literal
+// porque o backend valida color como #RRGGBB (não aceita var()) e vira um valor persistido.
+const CAT_TOKEN_FALLBACK = [
+  '#0F766E', '#EA580C', '#2563EB', '#CA8A04', '#7C3AED', '#DB2777', '#0891B2', '#65A30D',
+]
+
 function pickColor(usedColors: string[]): string {
   const used = new Set(usedColors.map((c) => c.toLowerCase()))
   const available = PALETTE.filter((c) => !used.has(c.toLowerCase()))
   if (available.length > 0) {
     return available[Math.floor(Math.random() * available.length)]
   }
-  // Gera uma cor HSL aleatória dentro de um range adequado para ambos os temas
-  const h = Math.floor(Math.random() * 360)
-  return `hsl(${h},65%,54%)`
+  const availableCat = CAT_TOKEN_FALLBACK.filter((c) => !used.has(c.toLowerCase()))
+  if (availableCat.length > 0) {
+    return availableCat[Math.floor(Math.random() * availableCat.length)]
+  }
+  return CAT_TOKEN_FALLBACK[usedColors.length % CAT_TOKEN_FALLBACK.length]
 }
 
 interface ColorPickerProps {
@@ -51,7 +59,7 @@ function ColorPicker({ value, onChange }: ColorPickerProps) {
       <button
         type="button"
         className={`color-swatch color-swatch--custom${!PALETTE.includes(value.toLowerCase()) && !PALETTE.map(c => c.toLowerCase()).includes(value.toLowerCase()) ? ' selected' : ''}`}
-        style={{ background: PALETTE.includes(value) ? 'var(--surface2)' : value }}
+        style={{ background: PALETTE.includes(value) ? 'var(--surface-2)' : value }}
         onClick={() => customRef.current?.click()}
         title="Cor personalizada"
       >

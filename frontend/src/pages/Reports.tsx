@@ -28,12 +28,12 @@ const prevMonth = (() => {
 const defaultStart = `${thisYear}-01-01`
 const defaultEnd   = `${thisYear}-12-31`
 
-const AXIS_COLOR    = '#6b7280'
-const GRID_COLOR    = '#374151'
-const LINE_COLOR    = '#3b82f6'
-const BAR1_COLOR    = '#3b82f6'
-const BAR2_COLOR    = '#f59e0b'
-const TOOLTIP_STYLE = { background: '#1f2937', border: '1px solid #374151', borderRadius: 8 }
+const AXIS_COLOR    = 'var(--text-muted)'
+const GRID_COLOR    = 'var(--border)'
+const LINE_COLOR    = 'var(--brand)'
+const BAR1_COLOR    = 'var(--brand)'
+const BAR2_COLOR    = 'var(--invoice)'
+const TOOLTIP_STYLE = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8 }
 
 interface SankeyNodePayload {
   name: string
@@ -46,7 +46,7 @@ function SankeyNode({ x, y, width, height, payload }: { x: number; y: number; wi
     return (
       <g>
         <rect x={x} y={y} width={width} height={height} fill={payload.color} rx={2} />
-        <text x={x + width / 2} y={y - 8} textAnchor="middle" fontSize={12} fontWeight={600} fill="#94a3b8">
+        <text x={x + width / 2} y={y - 8} textAnchor="middle" fontSize={12} fontWeight={600} fill="var(--text-muted)">
           {payload.name}
         </text>
       </g>
@@ -62,7 +62,7 @@ function SankeyNode({ x, y, width, height, payload }: { x: number; y: number; wi
         dy="0.35em"
         textAnchor={isLeft ? 'end' : 'start'}
         fontSize={12}
-        fill="#94a3b8"
+        fill="var(--text-muted)"
       >
         {payload.name}
       </text>
@@ -74,7 +74,7 @@ function CurrencyTooltip({ active, payload, label }: { active?: boolean; payload
   if (!active || !payload?.length) return null
   return (
     <div style={{ ...TOOLTIP_STYLE, padding: '10px 14px', fontSize: 13 }}>
-      <p style={{ color: '#d1d5db', marginBottom: 6 }}>{label}</p>
+      <p style={{ color: 'var(--text)', marginBottom: 6 }}>{label}</p>
       {payload.map((p) => (
         <p key={p.name} style={{ color: p.color, margin: '2px 0' }}>
           {p.name}: {formatCurrency(p.value)}
@@ -121,7 +121,7 @@ export default function Reports() {
   const sankeyData = {
     nodes: [
       ...sankeyIncome.map((c) => ({ name: c.name, color: c.color, side: 'left' as const })),
-      { name: 'Total', color: '#6b7280', side: 'middle' as const },
+      { name: 'Total', color: 'var(--text-muted)', side: 'middle' as const },
       ...sankeyExpense.map((c) => ({ name: c.name, color: c.color, side: 'right' as const })),
     ],
     links: [
@@ -202,7 +202,7 @@ export default function Reports() {
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                           <span className="amount-expense">{formatCurrency(Number(row.total))}</span>
                           {paid && (
-                            <span className="badge" style={{ background: '#10b981', fontSize: 11 }}>Pago</span>
+                            <span className="badge" style={{ background: 'var(--success)', fontSize: 11 }}>Pago</span>
                           )}
                         </span>
                       </td>
@@ -280,7 +280,7 @@ export default function Reports() {
               <XAxis dataKey="name" tick={{ fill: AXIS_COLOR, fontSize: 11 }} interval={0} angle={-35} textAnchor="end" />
               <YAxis tickFormatter={(v) => `R$${(v / 1000).toFixed(0)}k`} tick={{ fill: AXIS_COLOR, fontSize: 12 }} width={56} />
               <Tooltip content={<CurrencyTooltip />} />
-              <Legend formatter={(value) => <span style={{ color: '#d1d5db', fontSize: 12 }}>{value}</span>} wrapperStyle={{ paddingTop: 8 }} />
+              <Legend formatter={(value) => <span style={{ color: 'var(--text)', fontSize: 12 }}>{value}</span>} wrapperStyle={{ paddingTop: 8 }} />
               <Bar dataKey="total1" name={fmtMonth(cmpMonth1)} fill={BAR1_COLOR} radius={[4, 4, 0, 0]} />
               <Bar dataKey="total2" name={fmtMonth(cmpMonth2)} fill={BAR2_COLOR} radius={[4, 4, 0, 0]} />
             </BarChart>
@@ -302,7 +302,7 @@ export default function Reports() {
               nodePadding={24}
               nodeWidth={12}
               margin={{ top: 8, right: 130, bottom: 8, left: 130 }}
-              link={{ stroke: '#475569', strokeOpacity: 0.35 }}
+              link={{ stroke: 'var(--border-strong)', strokeOpacity: 0.6 }}
               node={SankeyNode}
             >
               <Tooltip formatter={(value: number) => formatCurrency(value)} contentStyle={TOOLTIP_STYLE} />

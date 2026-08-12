@@ -11,7 +11,7 @@ function formatCurrency(v: number) {
 
 function BudgetBar({ spent, budget, color }: { spent: number; budget: number; color: string }) {
   const pct = budget > 0 ? Math.min((spent / budget) * 100, 100) : 0
-  const barColor = pct >= 100 ? '#ef4444' : pct >= 80 ? '#f59e0b' : color
+  const barColor = pct >= 100 ? 'var(--expense)' : pct >= 80 ? 'var(--invoice)' : color
   return (
     <div style={{ marginTop: 4 }}>
       <div className="bar-track">
@@ -154,7 +154,7 @@ export default function Budgets() {
           </div>
           <div className="kpi-card">
             <div className="kpi-label">Gasto até agora</div>
-            <div className={`kpi-value ${totalSpent > totalBudget ? 'amount-expense' : 'amount-income'}`}>
+            <div className="kpi-value amount-expense">
               {formatCurrency(totalSpent)}
             </div>
           </div>
@@ -227,7 +227,7 @@ export default function Budgets() {
           <div className="modal" style={{ maxWidth: 520 }} onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h3 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Lightbulb size={18} style={{ color: '#f59e0b' }} /> Sugestões de orçamento
+                <Lightbulb size={18} style={{ color: 'var(--invoice)' }} /> Sugestões de orçamento
               </h3>
               <button className="btn btn-icon" onClick={() => setShowSuggestions(false)}><X size={18} /></button>
             </div>
@@ -252,7 +252,7 @@ export default function Budgets() {
 
                   return (
                     <div key={s.category_id} style={{
-                      background: 'var(--surface2)',
+                      background: 'var(--surface-2)',
                       borderRadius: 'var(--radius)',
                       padding: '12px 14px',
                       border: '1px solid var(--border)',

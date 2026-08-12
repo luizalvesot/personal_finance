@@ -13,6 +13,11 @@ const ThemeContext = createContext<ThemeContextValue | null>(null)
 
 function applyThemeToDom(theme: Theme) {
   document.documentElement.classList.toggle('dark', theme === 'dark')
+  if (theme === 'dark') {
+    document.documentElement.setAttribute('data-mode', 'dark')
+  } else {
+    document.documentElement.removeAttribute('data-mode')
+  }
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
