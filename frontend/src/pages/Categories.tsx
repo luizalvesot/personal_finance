@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, type FormEvent } from 'react'
 import { Pencil, Trash2, Plus, X, Check } from 'lucide-react'
 import { getCategories, createCategory, updateCategory, deleteCategory } from '../api/categories'
+import { useConfirm } from '../contexts/ConfirmContext'
 import type { Category } from '../types'
 
 // Paleta curada: saturação 60-70 %, luminosidade 50-58 % — visível em fundo escuro e claro
@@ -83,6 +84,7 @@ function ColorPicker({ value, onChange }: ColorPickerProps) {
 interface FormState { name: string; type: 'income' | 'expense'; color: string }
 
 export default function Categories() {
+  const confirmAction = useConfirm()
   const [categories, setCategories] = useState<Category[]>([])
   const [showModal, setShowModal] = useState(false)
   const [editing, setEditing] = useState<Category | null>(null)
@@ -113,7 +115,7 @@ export default function Categories() {
   }
 
   async function handleDelete(id: number) {
-    if (!confirm('Excluir esta categoria?')) return
+    if (!(await confirmAction('Excluir esta categoria?', { danger: true }))) return
     await deleteCategory(id)
     load()
   }

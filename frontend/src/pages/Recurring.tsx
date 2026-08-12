@@ -4,6 +4,8 @@ import { getRecurring, createRecurring, updateRecurring, deleteRecurring, genera
 import { getAccounts } from '../api/accounts'
 import { getCreditCards } from '../api/creditCards'
 import { getCategories } from '../api/categories'
+import { useConfirm } from '../contexts/ConfirmContext'
+import { useToast } from '../contexts/ToastContext'
 import type { RecurringTransaction, Account, CreditCard, Category } from '../types'
 import CardChip from '../components/CardChip'
 
@@ -22,6 +24,8 @@ const emptyForm: FormState = {
 }
 
 export default function Recurring() {
+  const confirmAction = useConfirm()
+  const { notify } = useToast()
   const [recurring, setRecurring] = useState<RecurringTransaction[]>([])
   const [accounts, setAccounts] = useState<Account[]>([])
   const [cards, setCards] = useState<CreditCard[]>([])
@@ -85,7 +89,7 @@ export default function Recurring() {
       await generateOne(r.id); load()
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
-      alert(msg ?? 'Erro ao gerar transação.')
+      notify(msg ?? 'Erro ao gerar transação.', 'error')
     }
   }
 
@@ -103,7 +107,7 @@ export default function Recurring() {
   }
 
   async function handleDelete(id: number) {
-    if (!confirm('Excluir este lançamento recorrente?')) return
+    if (!(await confirmAction('Excluir este lançamento recorrente?', { danger: true }))) return
     await deleteRecurring(id); load()
   }
 

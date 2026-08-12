@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import CardChip from '../components/CardChip'
 import { useAuthContext } from '../contexts/AuthContext'
+import { useConfirm } from '../contexts/ConfirmContext'
 import { getBalanceByAccount, getBalanceByAccountAsOf, getCardExpensesByMonth, getUpcomingInvoices, getIncomeVsExpenses } from '../api/reports'
 import { getTransactions } from '../api/transactions'
 import { getAccounts } from '../api/accounts'
@@ -133,6 +134,7 @@ function TrendTooltip({ active, payload, label }: { active?: boolean; payload?: 
 export default function Dashboard() {
   const navigate = useNavigate()
   const { user } = useAuthContext()
+  const confirmAction = useConfirm()
 
   const [selectedMonth, setSelectedMonth] = useState(currentMonth)
   const [selectedAccountId, setSelectedAccountId] = useState('all')
@@ -241,7 +243,7 @@ export default function Dashboard() {
 
   async function handleUnpay(inv: UpcomingInvoice) {
     if (!inv.payment_id) return
-    if (!confirm('Desfazer pagamento desta fatura?')) return
+    if (!(await confirmAction('Desfazer pagamento desta fatura?'))) return
     await unpayInvoice(inv.payment_id)
     loadAll()
   }

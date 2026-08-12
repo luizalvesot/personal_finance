@@ -4,6 +4,7 @@ import { getTransactions, createTransaction, updateTransaction, deleteTransactio
 import { getAccounts } from '../api/accounts'
 import { getCreditCards } from '../api/creditCards'
 import { getCategories } from '../api/categories'
+import { useConfirm } from '../contexts/ConfirmContext'
 import type { Transaction, Account, CreditCard, Category } from '../types'
 import CardChip from '../components/CardChip'
 
@@ -41,6 +42,7 @@ function formatCurrency(v: number) {
 }
 
 export default function Transactions() {
+  const confirmAction = useConfirm()
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [accounts, setAccounts] = useState<Account[]>([])
   const [cards, setCards] = useState<CreditCard[]>([])
@@ -130,7 +132,7 @@ export default function Transactions() {
   }
 
   async function handleDelete(id: number) {
-    if (!confirm('Excluir esta transação?')) return
+    if (!(await confirmAction('Excluir esta transação?', { danger: true }))) return
     await deleteTransaction(id)
     loadTransactions()
   }

@@ -2,6 +2,7 @@ import { useState, useEffect, type FormEvent } from 'react'
 import { Pencil, Trash2, Plus, X } from 'lucide-react'
 import { getCreditCards, createCreditCard, updateCreditCard, deleteCreditCard } from '../api/creditCards'
 import { getBanks } from '../api/banks'
+import { useConfirm } from '../contexts/ConfirmContext'
 import type { CreditCard, Bank } from '../types'
 import CardChip from '../components/CardChip'
 
@@ -16,6 +17,7 @@ interface FormState {
 const empty: FormState = { bank_id: '', name: '', limit: '', closing_day: '10', due_day: '20' }
 
 export default function CreditCards() {
+  const confirmAction = useConfirm()
   const [cards, setCards] = useState<CreditCard[]>([])
   const [banks, setBanks] = useState<Bank[]>([])
   const [showModal, setShowModal] = useState(false)
@@ -53,7 +55,7 @@ export default function CreditCards() {
   }
 
   async function handleDelete(id: number) {
-    if (!confirm('Excluir este cartão?')) return
+    if (!(await confirmAction('Excluir este cartão?', { danger: true }))) return
     await deleteCreditCard(id)
     load()
   }

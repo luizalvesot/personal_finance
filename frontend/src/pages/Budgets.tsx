@@ -3,6 +3,7 @@ import { Trash2, Plus, X, Lightbulb } from 'lucide-react'
 import { getBudgets, upsertBudget, deleteBudget } from '../api/budgets'
 import { getCategories } from '../api/categories'
 import { getExpensesByCategory } from '../api/reports'
+import { useConfirm } from '../contexts/ConfirmContext'
 import type { BudgetStatus, Category } from '../types'
 
 function formatCurrency(v: number) {
@@ -45,6 +46,7 @@ function last3MonthsRange() {
 }
 
 export default function Budgets() {
+  const confirmAction = useConfirm()
   const [budgets, setBudgets] = useState<BudgetStatus[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [showModal, setShowModal] = useState(false)
@@ -122,7 +124,7 @@ export default function Budgets() {
   }
 
   async function handleDelete(id: number) {
-    if (!confirm('Remover este orçamento?')) return
+    if (!(await confirmAction('Remover este orçamento?', { danger: true }))) return
     await deleteBudget(id)
     load()
   }

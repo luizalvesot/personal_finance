@@ -126,6 +126,8 @@ a:hover { text-decoration: underline }
 .btn-primary { background: var(--brand); color: var(--on-brand) }
 .btn-primary:hover { background: var(--brand-hover) }
 .btn-primary:disabled { opacity: .6; cursor: not-allowed }
+.btn-primary.btn-danger { background: var(--danger) }
+.btn-primary.btn-danger:hover { background: var(--danger-fg) }
 .btn-secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border-strong) }
 .btn-secondary:hover { background: var(--surface-2) }
 .btn-icon { background: none; border: none; color: var(--text-muted); padding: 5px; border-radius: 6px; cursor: pointer }
@@ -400,6 +402,27 @@ a:hover { text-decoration: underline }
 }
 .suggest-chip:hover { background: color-mix(in srgb, var(--brand) 20%, transparent) }
 
+/* ── Toast ───────────────────────────────────────────────────────── */
+.toast-container {
+  position: fixed; top: 16px; right: 16px; z-index: 300;
+  display: flex; flex-direction: column; gap: 8px; max-width: 360px;
+}
+.toast {
+  display: flex; align-items: center; gap: 8px; padding: 10px 14px;
+  border-radius: 8px; font-size: 13px; box-shadow: var(--shadow);
+  background: var(--surface); border: 1px solid var(--border); color: var(--text);
+  animation: toast-in .2s ease;
+}
+.toast span { flex: 1 }
+.toast-close { background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 2px; display: flex; flex-shrink: 0 }
+.toast--success { border-left: 3px solid var(--success); color: var(--success-fg) }
+.toast--success svg { color: var(--success) }
+.toast--error { border-left: 3px solid var(--danger); color: var(--danger-fg) }
+.toast--error svg { color: var(--danger) }
+.toast--info { border-left: 3px solid var(--info) }
+.toast--info svg { color: var(--info) }
+@keyframes toast-in { from { opacity: 0; transform: translateX(8px) } to { opacity: 1; transform: translateX(0) } }
+
 /* ── Mobile ──────────────────────────────────────────────────────── */
 @media (max-width: 768px) {
   /* Sidebar vira drawer */
@@ -453,4 +476,7 @@ a:hover { text-decoration: underline }
 
   /* Date range empilha */
   .date-range { flex-wrap: wrap }
+
+  /* Toasts ocupam a largura toda */
+  .toast-container { left: 16px; right: 16px; max-width: none }
 }

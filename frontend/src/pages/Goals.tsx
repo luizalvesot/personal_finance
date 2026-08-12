@@ -1,6 +1,7 @@
 import { useState, useEffect, type FormEvent } from 'react'
 import { Plus, X, Pencil, Trash2 } from 'lucide-react'
 import { getGoals, createGoal, updateGoal, deleteGoal } from '../api/goals'
+import { useConfirm } from '../contexts/ConfirmContext'
 import type { Goal } from '../types'
 
 function formatCurrency(v: number) {
@@ -25,6 +26,7 @@ interface FormState { name: string; target_amount: string; saved_amount: string;
 const emptyForm: FormState = { name: '', target_amount: '', saved_amount: '0', target_date: '' }
 
 export default function Goals() {
+  const confirmAction = useConfirm()
   const [goals, setGoals] = useState<Goal[]>([])
   const [showModal, setShowModal] = useState(false)
   const [editing, setEditing] = useState<Goal | null>(null)
@@ -79,7 +81,7 @@ export default function Goals() {
   }
 
   async function handleDelete(id: number) {
-    if (!confirm('Excluir esta meta?')) return
+    if (!(await confirmAction('Excluir esta meta?', { danger: true }))) return
     await deleteGoal(id); load()
   }
 

@@ -3,6 +3,7 @@ import { Pencil, Trash2, Plus, X, ArrowLeftRight } from 'lucide-react'
 import { getAccounts, createAccount, updateAccount, deleteAccount } from '../api/accounts'
 import { getBanks } from '../api/banks'
 import { getTransfers, createTransfer, deleteTransfer } from '../api/transfers'
+import { useConfirm } from '../contexts/ConfirmContext'
 import type { Account, Bank, Transfer } from '../types'
 
 const ACCOUNT_TYPES = ['checking', 'savings', 'cash', 'investment']
@@ -36,6 +37,7 @@ function formatCurrency(v: number | string) {
 }
 
 export default function Accounts() {
+  const confirmAction = useConfirm()
   const [accounts, setAccounts] = useState<Account[]>([])
   const [banks, setBanks] = useState<Bank[]>([])
   const [transfers, setTransfers] = useState<Transfer[]>([])
@@ -78,7 +80,7 @@ export default function Accounts() {
   }
 
   async function handleDelete(id: number) {
-    if (!confirm('Excluir esta conta?')) return
+    if (!(await confirmAction('Excluir esta conta?', { danger: true }))) return
     await deleteAccount(id)
     load()
   }
@@ -119,7 +121,7 @@ export default function Accounts() {
   }
 
   async function handleDeleteTransfer(id: number) {
-    if (!confirm('Excluir esta transferência? O saldo das contas será ajustado.')) return
+    if (!(await confirmAction('Excluir esta transferência? O saldo das contas será ajustado.', { danger: true }))) return
     await deleteTransfer(id)
     load()
   }
