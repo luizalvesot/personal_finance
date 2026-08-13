@@ -25,6 +25,7 @@ class BudgetController extends Controller
                     ->whereBetween('t.transaction_date', [$start, $end]);
             })
             ->where('b.user_id', $userId)
+            ->whereNull('c.deleted_at')
             ->groupBy('b.id', 'b.amount', 'c.id', 'c.name', 'c.color')
             ->orderBy('c.name')
             ->select('b.id', 'b.category_id', 'c.name', 'c.color', 'b.amount as budget', DB::raw('COALESCE(SUM(t.amount), 0) as spent'))

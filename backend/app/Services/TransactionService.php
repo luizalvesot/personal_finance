@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Transaction;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class TransactionService
@@ -24,23 +25,25 @@ class TransactionService
         $baseDesc   = $data['description'];
         $groupId    = (string) Str::uuid();
 
-        $first = null;
-        for ($i = 1; $i <= $installments; $i++) {
-            $tx = $user->transactions()->create(array_merge($data, [
-                'amount'               => $i === $installments
-                    ? round($total - $perInstall * ($installments - 1), 2)
-                    : $perInstall,
-                'description'          => "{$baseDesc} ({$i}/{$installments})",
-                'transaction_date'     => $baseDate->copy()->addMonths($i - 1)->toDateString(),
-                'installment_group_id' => $groupId,
-            ]));
+        return DB::transaction(function () use ($user, $data, $installments, $total, $perInstall, $baseDate, $baseDesc, $groupId) {
+            $first = null;
+            for ($i = 1; $i <= $installments; $i++) {
+                $tx = $user->transactions()->create(array_merge($data, [
+                    'amount'               => $i === $installments
+                        ? round($total - $perInstall * ($installments - 1), 2)
+                        : $perInstall,
+                    'description'          => "{$baseDesc} ({$i}/{$installments})",
+                    'transaction_date'     => $baseDate->copy()->addMonthsNoOverflow($i - 1)->toDateString(),
+                    'installment_group_id' => $groupId,
+                ]));
 
-            if ($i === 1) {
-                $first = $tx;
+                if ($i === 1) {
+                    $first = $tx;
+                }
             }
-        }
 
-        return $first;
+            return $first;
+        });
     }
 
     public function update(Transaction $transaction, array $data): Transaction

@@ -49,7 +49,8 @@ class RecurringTransactionController extends Controller
             'active'         => ['sometimes', 'boolean'],
         ]);
 
-        Category::where('user_id', $request->user()->id)->findOrFail($data['category_id']);
+        $category = Category::where('user_id', $request->user()->id)->findOrFail($data['category_id']);
+        abort_if($category->type !== $data['type'], 422, 'A categoria deve ser do mesmo tipo da transação recorrente.');
 
         if (!empty($data['account_id'])) {
             Account::where('user_id', $request->user()->id)->findOrFail($data['account_id']);
@@ -66,7 +67,8 @@ class RecurringTransactionController extends Controller
 
     public function update(Request $request, int $id): JsonResponse
     {
-        $recurring = RecurringTransaction::where('user_id', $request->user()->id)->findOrFail($id);
+        $recurring = RecurringTransaction::findOrFail($id);
+        abort_if($recurring->user_id !== $request->user()->id, 403);
 
         $data = $request->validate([
             'description'  => ['sometimes', 'string', 'max:255'],
@@ -76,6 +78,11 @@ class RecurringTransactionController extends Controller
             'category_id'  => ['sometimes', 'integer'],
         ]);
 
+        if (isset($data['category_id'])) {
+            $category = Category::where('user_id', $request->user()->id)->findOrFail($data['category_id']);
+            abort_if($category->type !== $recurring->type, 422, 'A categoria deve ser do mesmo tipo da transação recorrente.');
+        }
+
         $recurring->update($data);
 
         return response()->json(['data' => $recurring->fresh(['category', 'account', 'creditCard'])]);
@@ -83,14 +90,17 @@ class RecurringTransactionController extends Controller
 
     public function destroy(Request $request, int $id): JsonResponse
     {
-        RecurringTransaction::where('user_id', $request->user()->id)->findOrFail($id)->delete();
+        $recurring = RecurringTransaction::findOrFail($id);
+        abort_if($recurring->user_id !== $request->user()->id, 403);
+        $recurring->delete();
         return response()->json(null, 204);
     }
 
     public function generate(Request $request, int $id): JsonResponse
     {
         $userId = $request->user()->id;
-        $recurring = RecurringTransaction::where('user_id', $userId)->findOrFail($id);
+        $recurring = RecurringTransaction::findOrFail($id);
+        abort_if($recurring->user_id !== $userId, 403);
         $currentMonth = now()->format('Y-m');
 
         $exists = Transaction::where('user_id', $userId)

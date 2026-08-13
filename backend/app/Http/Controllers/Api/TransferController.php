@@ -74,7 +74,8 @@ class TransferController extends Controller
 
     public function destroy(int $id): JsonResponse
     {
-        $transfer = Transfer::where('user_id', auth()->id())->findOrFail($id);
+        $transfer = Transfer::findOrFail($id);
+        abort_if($transfer->user_id !== auth()->id(), 403);
         $transfer->delete();
 
         return response()->json(['message' => 'Transferência removida.']);

@@ -30,16 +30,16 @@ class RecurringTransaction extends Model
 
     public function category(): BelongsTo
     {
-        return $this->belongsTo(Category::class);
+        return $this->belongsTo(Category::class)->withTrashed();
     }
 
     public function account(): BelongsTo
     {
-        return $this->belongsTo(Account::class);
+        return $this->belongsTo(Account::class)->withTrashed();
     }
 
     public function creditCard(): BelongsTo
     {
-        return $this->belongsTo(CreditCard::class);
+        return $this->belongsTo(CreditCard::class)->withTrashed();
     }
 }

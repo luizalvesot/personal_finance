@@ -19,9 +19,9 @@ class StoreTransactionRequest extends FormRequest
         $userId = $this->user()->id;
 
         return [
-            'category_id'      => ['required', 'integer', Rule::exists('categories', 'id')->where('user_id', $userId)],
-            'account_id'       => ['nullable', 'integer', Rule::exists('accounts', 'id')->where('user_id', $userId)],
-            'credit_card_id'   => ['nullable', 'integer', Rule::exists('credit_cards', 'id')->where('user_id', $userId)],
+            'category_id'      => ['required', 'integer', Rule::exists('categories', 'id')->where('user_id', $userId)->whereNull('deleted_at')],
+            'account_id'       => ['nullable', 'integer', Rule::exists('accounts', 'id')->where('user_id', $userId)->whereNull('deleted_at')],
+            'credit_card_id'   => ['nullable', 'integer', Rule::exists('credit_cards', 'id')->where('user_id', $userId)->whereNull('deleted_at')],
             'type'             => ['required', 'in:income,expense'],
             'amount'           => ['required', 'numeric', 'min:0.01'],
             'description'      => ['required', 'string', 'max:255'],

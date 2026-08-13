@@ -31,7 +31,8 @@ class GoalController extends Controller
 
     public function update(Request $request, int $id): JsonResponse
     {
-        $goal = Goal::where('user_id', auth()->id())->findOrFail($id);
+        $goal = Goal::findOrFail($id);
+        abort_if($goal->user_id !== auth()->id(), 403);
 
         $validated = $request->validate([
             'name'          => ['sometimes', 'string', 'max:100'],
@@ -47,7 +48,9 @@ class GoalController extends Controller
 
     public function destroy(Request $request, int $id): JsonResponse
     {
-        Goal::where('user_id', auth()->id())->findOrFail($id)->delete();
+        $goal = Goal::findOrFail($id);
+        abort_if($goal->user_id !== auth()->id(), 403);
+        $goal->delete();
         return response()->json(null, 204);
     }
 }

@@ -42,20 +42,16 @@ class ReportService
             ->where('a.user_id', $userId)
             ->whereNull('a.deleted_at')
             ->groupBy('a.id', 'a.name', 'a.initial_balance')
-            ->select(
-                'a.id',
-                'a.name',
-                'a.initial_balance',
-                DB::raw("
+            ->select('a.id', 'a.name', 'a.initial_balance')
+            ->selectRaw("
                     a.initial_balance
                     + COALESCE(SUM(CASE WHEN t.type = 'income' THEN t.amount ELSE 0 END), 0)
                     - COALESCE(SUM(CASE WHEN t.type = 'expense' THEN t.amount ELSE 0 END), 0)
-                    + COALESCE((SELECT SUM(tr.amount) FROM transfers tr WHERE tr.to_account_id = a.id AND tr.user_id = {$userId}), 0)
-                    - COALESCE((SELECT SUM(tr.amount) FROM transfers tr WHERE tr.from_account_id = a.id AND tr.user_id = {$userId}), 0)
-                    - COALESCE((SELECT SUM(cip.amount) FROM card_invoice_payments cip WHERE cip.account_id = a.id AND cip.user_id = {$userId}), 0)
+                    + COALESCE((SELECT SUM(tr.amount) FROM transfers tr WHERE tr.to_account_id = a.id AND tr.user_id = ?), 0)
+                    - COALESCE((SELECT SUM(tr.amount) FROM transfers tr WHERE tr.from_account_id = a.id AND tr.user_id = ?), 0)
+                    - COALESCE((SELECT SUM(cip.amount) FROM card_invoice_payments cip WHERE cip.account_id = a.id AND cip.user_id = ?), 0)
                     AS current_balance
-                ")
-            )
+                ", [$userId, $userId, $userId])
             ->get();
     }
 
@@ -135,6 +131,7 @@ class ReportService
 
         $transactions = DB::table('transactions as t')
             ->join('categories as c', 't.category_id', '=', 'c.id')
+            ->where('t.user_id', $userId)
             ->where('t.credit_card_id', $creditCardId)
             ->whereBetween('t.transaction_date', [$startDate->toDateString(), $endDate->toDateString()])
             ->orderBy('t.transaction_date', 'desc')
