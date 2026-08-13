@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { forgotPassword } from '../api/auth'
+import AuthLayout from '../components/layout/AuthLayout'
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('')
@@ -25,7 +26,7 @@ export default function ForgotPassword() {
   }
 
   return (
-    <div className="auth-page">
+    <AuthLayout>
       <form className="auth-form" onSubmit={handleSubmit}>
         <h2 className="auth-title">Redefinir senha</h2>
 
@@ -67,6 +68,6 @@ export default function ForgotPassword() {
           </>
         )}
       </form>
-    </div>
+    </AuthLayout>
   )
 }

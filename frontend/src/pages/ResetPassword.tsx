@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams, useNavigate } from 'react-router-dom'
 import { resetPassword } from '../api/auth'
+import AuthLayout from '../components/layout/AuthLayout'
 
 export default function ResetPassword() {
   const [params] = useSearchParams()
@@ -34,7 +35,7 @@ export default function ResetPassword() {
 
   if (!token || !email) {
     return (
-      <div className="auth-page">
+      <AuthLayout>
         <div className="auth-form">
           <h2 className="auth-title">Link inválido</h2>
           <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>
@@ -44,12 +45,12 @@ export default function ResetPassword() {
             Solicitar novo link
           </Link>
         </div>
-      </div>
+      </AuthLayout>
     )
   }
 
   return (
-    <div className="auth-page">
+    <AuthLayout>
       <form className="auth-form" onSubmit={handleSubmit}>
         <h2 className="auth-title">Nova senha</h2>
         <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 8 }}>
@@ -88,6 +89,6 @@ export default function ResetPassword() {
           <Link to="/login">← Voltar ao login</Link>
         </p>
       </form>
-    </div>
+    </AuthLayout>
   )
 }
