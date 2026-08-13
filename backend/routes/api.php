@@ -15,6 +15,11 @@ use App\Http\Controllers\Api\TransactionController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\UserPreferenceController;
 use Illuminate\Support\Facades\Route;
+use Laravel\Sanctum\Http\Controllers\CsrfCookieController;
+
+// Exposta sob /api para que o Traefik roteie corretamente pro backend
+// (o path-based routing só encaminha /api/* pra cá, não /sanctum/*).
+Route::get('sanctum/csrf-cookie', [CsrfCookieController::class, 'show'])->middleware('web');
 
 Route::prefix('auth')->group(function () {
     Route::post('register', [AuthController::class, 'register'])->middleware('throttle:5,1');

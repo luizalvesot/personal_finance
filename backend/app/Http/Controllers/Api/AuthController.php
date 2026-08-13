@@ -9,6 +9,8 @@ use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 
@@ -22,11 +24,11 @@ class AuthController extends Controller
             'password' => Hash::make($request->password),
         ]);
 
-        $token = $user->createToken('auth_token')->plainTextToken;
+        Auth::login($user);
+        $request->session()->regenerate();
 
         return response()->json([
-            'token' => $token,
-            'user'  => new UserResource($user->load('preference')),
+            'user' => new UserResource($user->load('preference')),
         ], 201);
     }
 
@@ -38,17 +40,19 @@ class AuthController extends Controller
             return response()->json(['message' => 'Credenciais inválidas.'], 401);
         }
 
-        $token = $user->createToken('auth_token')->plainTextToken;
+        Auth::login($user);
+        $request->session()->regenerate();
 
         return response()->json([
-            'token' => $token,
-            'user'  => new UserResource($user->load('preference')),
+            'user' => new UserResource($user->load('preference')),
         ]);
     }
 
     public function logout(Request $request): JsonResponse
     {
-        $request->user()->currentAccessToken()->delete();
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
 
         return response()->json(['message' => 'Logout realizado com sucesso.']);
     }
@@ -85,7 +89,8 @@ class AuthController extends Controller
             $request->only('email', 'password', 'password_confirmation', 'token'),
             function (User $user, string $password): void {
                 $user->update(['password' => Hash::make($password)]);
-                $user->tokens()->delete(); // revoga todos os tokens por segurança
+                $user->tokens()->delete(); // revoga tokens de API, se houver
+                DB::table('sessions')->where('user_id', $user->id)->delete(); // revoga sessões (cookie) ativas
             }
         );
 

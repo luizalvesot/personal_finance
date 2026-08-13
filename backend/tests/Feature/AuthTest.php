@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -12,7 +13,8 @@ class AuthTest extends TestCase
 
     public function test_user_can_register(): void
     {
-        $response = $this->postJson('/api/auth/register', [
+        $response = $this->withoutMiddleware(ValidateCsrfToken::class)
+            ->from('https://personalfinance.tec.br')->postJson('/api/auth/register', [
             'name'                  => 'Luiz',
             'email'                 => 'luiz@test.com',
             'password'              => 'password123',
@@ -20,7 +22,7 @@ class AuthTest extends TestCase
         ]);
 
         $response->assertStatus(201)
-            ->assertJsonStructure(['token', 'user' => ['id', 'name', 'email', 'preference']])
+            ->assertJsonStructure(['user' => ['id', 'name', 'email', 'preference']])
             ->assertJsonPath('user.preference.theme', 'dark');
 
         $this->assertDatabaseHas('users', ['email' => 'luiz@test.com']);
@@ -29,7 +31,8 @@ class AuthTest extends TestCase
 
     public function test_register_creates_preference_automatically(): void
     {
-        $this->postJson('/api/auth/register', [
+        $this->withoutMiddleware(ValidateCsrfToken::class)
+            ->from('https://personalfinance.tec.br')->postJson('/api/auth/register', [
             'name'                  => 'Luiz',
             'email'                 => 'luiz@test.com',
             'password'              => 'password123',
@@ -65,13 +68,14 @@ class AuthTest extends TestCase
     {
         $user = User::factory()->create(['password' => bcrypt('password123')]);
 
-        $response = $this->postJson('/api/auth/login', [
+        $response = $this->withoutMiddleware(ValidateCsrfToken::class)
+            ->from('https://personalfinance.tec.br')->postJson('/api/auth/login', [
             'email'    => $user->email,
             'password' => 'password123',
         ]);
 
         $response->assertStatus(200)
-            ->assertJsonStructure(['token', 'user' => ['id', 'name', 'email', 'preference']]);
+            ->assertJsonStructure(['user' => ['id', 'name', 'email', 'preference']]);
     }
 
     public function test_login_rejects_wrong_password(): void
@@ -87,13 +91,12 @@ class AuthTest extends TestCase
     public function test_user_can_logout(): void
     {
         $user = User::factory()->create();
-        $token = $user->createToken('test')->plainTextToken;
 
-        $this->withToken($token)
+        $this->actingAs($user)
+            ->withoutMiddleware(ValidateCsrfToken::class)
+            ->from('https://personalfinance.tec.br')
             ->postJson('/api/auth/logout')
             ->assertStatus(200);
-
-        $this->assertDatabaseCount('personal_access_tokens', 0);
     }
 
     public function test_me_returns_authenticated_user(): void
@@ -108,7 +111,7 @@ class AuthTest extends TestCase
             ->assertJsonStructure(['preference']);
     }
 
-    public function test_protected_endpoints_require_token(): void
+    public function test_protected_endpoints_require_authentication(): void
     {
         $this->getJson('/api/auth/me')->assertStatus(401);
         $this->postJson('/api/auth/logout')->assertStatus(401);
@@ -118,7 +121,8 @@ class AuthTest extends TestCase
 
     public function test_password_is_never_returned(): void
     {
-        $response = $this->postJson('/api/auth/register', [
+        $response = $this->withoutMiddleware(ValidateCsrfToken::class)
+            ->from('https://personalfinance.tec.br')->postJson('/api/auth/register', [
             'name'                  => 'Luiz',
             'email'                 => 'luiz@test.com',
             'password'              => 'password123',

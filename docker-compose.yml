@@ -20,6 +20,8 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       SANCTUM_STATEFUL_DOMAINS: personalfinance.tec.br
       FRONTEND_URL: https://personalfinance.tec.br
+      SESSION_DRIVER: database
+      SESSION_SECURE_COOKIE: "true"
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.pf-backend.rule=Host(`personalfinance.tec.br`) && PathPrefix(`/api`)"

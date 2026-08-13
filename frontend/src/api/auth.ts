@@ -1,6 +1,9 @@
 import api from './axios'
 import type { AuthResponse, User, ApiResponse } from '../types'
 
+export const getCsrfCookie = () =>
+  api.get('/sanctum/csrf-cookie')
+
 export const register = (name: string, email: string, password: string, password_confirmation: string) =>
   api.post<AuthResponse>('/auth/register', { name, email, password, password_confirmation })
 

@@ -21,16 +21,16 @@ import Recurring from './pages/Recurring'
 import type { ReactNode } from 'react'
 
 function RequireAuth({ children }: { children: ReactNode }) {
-  const { token, loading } = useAuthContext()
+  const { user, loading } = useAuthContext()
   if (loading) return null
-  if (!token) return <Navigate to="/login" replace />
+  if (!user) return <Navigate to="/login" replace />
   return <>{children}</>
 }
 
 function GuestOnly({ children }: { children: ReactNode }) {
-  const { token, loading } = useAuthContext()
+  const { user, loading } = useAuthContext()
   if (loading) return null
-  if (token) return <Navigate to="/" replace />
+  if (user) return <Navigate to="/" replace />
   return <>{children}</>
 }
 
