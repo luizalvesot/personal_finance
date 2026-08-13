@@ -4,7 +4,9 @@ import { getAccounts, createAccount, updateAccount, deleteAccount } from '../api
 import { getBanks } from '../api/banks'
 import { getTransfers, createTransfer, deleteTransfer } from '../api/transfers'
 import { useConfirm } from '../contexts/ConfirmContext'
+import { useSuccess } from '../contexts/SuccessContext'
 import type { Account, Bank, Transfer } from '../types'
+import CurrencyInput from '../components/ui/CurrencyInput'
 
 const ACCOUNT_TYPES = ['checking', 'savings', 'cash', 'investment']
 const TYPE_LABELS: Record<string, string> = {
@@ -38,6 +40,7 @@ function formatCurrency(v: number | string) {
 
 export default function Accounts() {
   const confirmAction = useConfirm()
+  const showSuccess = useSuccess()
   const [accounts, setAccounts] = useState<Account[]>([])
   const [banks, setBanks] = useState<Bank[]>([])
   const [transfers, setTransfers] = useState<Transfer[]>([])
@@ -96,7 +99,9 @@ export default function Accounts() {
       }
       if (editing) await updateAccount(editing.id, payload)
       else await createAccount(payload)
-      setShowModal(false); load()
+      setShowModal(false)
+      showSuccess(editing ? 'Conta atualizada!' : 'Conta cadastrada!')
+      load()
     } catch (err: unknown) {
       const data = (err as { response?: { data?: { errors?: Record<string, string[]>; message?: string } } })?.response?.data
       if (data?.errors) setError(Object.values(data.errors).flat().join(' '))
@@ -136,7 +141,9 @@ export default function Accounts() {
         description: transferForm.description || undefined,
         transfer_date: transferForm.transfer_date,
       })
-      setShowTransferModal(false); load()
+      setShowTransferModal(false)
+      showSuccess('Transferência realizada!')
+      load()
     } catch (err: unknown) {
       const data = (err as { response?: { data?: { errors?: Record<string, string[]>; message?: string } } })?.response?.data
       if (data?.errors) setTransferError(Object.values(data.errors).flat().join(' '))
@@ -246,8 +253,8 @@ export default function Accounts() {
               </label>
               <label className="form-label">
                 Saldo inicial (R$)
-                <input className="form-input" type="number" step="0.01" value={form.initial_balance}
-                  onChange={fieldAccount('initial_balance')} required />
+                <CurrencyInput className="form-input" value={Number(form.initial_balance) || 0}
+                  onChange={(v) => setForm((f) => ({ ...f, initial_balance: v.toFixed(2) }))} required />
               </label>
               <div className="modal-footer">
                 <button type="button" className="btn btn-secondary" onClick={() => setShowModal(false)}>Cancelar</button>
@@ -288,8 +295,8 @@ export default function Accounts() {
               </label>
               <label className="form-label">
                 Valor (R$)
-                <input className="form-input" type="number" step="0.01" min="0.01"
-                  value={transferForm.amount} onChange={fieldTransfer('amount')} required />
+                <CurrencyInput className="form-input" value={Number(transferForm.amount) || 0}
+                  onChange={(v) => setTransferForm((f) => ({ ...f, amount: v.toFixed(2) }))} required />
               </label>
               <label className="form-label">
                 Descrição (opcional)

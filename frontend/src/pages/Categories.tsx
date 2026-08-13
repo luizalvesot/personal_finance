@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, type FormEvent } from 'react'
 import { Pencil, Trash2, Plus, X, Check } from 'lucide-react'
 import { getCategories, createCategory, updateCategory, deleteCategory } from '../api/categories'
 import { useConfirm } from '../contexts/ConfirmContext'
+import { useSuccess } from '../contexts/SuccessContext'
 import type { Category } from '../types'
 
 // Paleta curada: saturação 60-70 %, luminosidade 50-58 % — visível em fundo escuro e claro
@@ -85,6 +86,7 @@ interface FormState { name: string; type: 'income' | 'expense'; color: string }
 
 export default function Categories() {
   const confirmAction = useConfirm()
+  const showSuccess = useSuccess()
   const [categories, setCategories] = useState<Category[]>([])
   const [showModal, setShowModal] = useState(false)
   const [editing, setEditing] = useState<Category | null>(null)
@@ -128,6 +130,7 @@ export default function Categories() {
       if (editing) await updateCategory(editing.id, form)
       else await createCategory(form)
       setShowModal(false)
+      showSuccess(editing ? 'Categoria atualizada!' : 'Categoria cadastrada!')
       load()
     } catch (err: unknown) {
       const data = (err as { response?: { data?: { errors?: Record<string, string[]>; message?: string } } })?.response?.data

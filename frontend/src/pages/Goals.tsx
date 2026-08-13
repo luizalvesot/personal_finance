@@ -2,7 +2,9 @@ import { useState, useEffect, type FormEvent } from 'react'
 import { Plus, X, Pencil, Trash2 } from 'lucide-react'
 import { getGoals, createGoal, updateGoal, deleteGoal } from '../api/goals'
 import { useConfirm } from '../contexts/ConfirmContext'
+import { useSuccess } from '../contexts/SuccessContext'
 import type { Goal } from '../types'
+import CurrencyInput from '../components/ui/CurrencyInput'
 
 function formatCurrency(v: number) {
   return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -27,6 +29,7 @@ const emptyForm: FormState = { name: '', target_amount: '', saved_amount: '0', t
 
 export default function Goals() {
   const confirmAction = useConfirm()
+  const showSuccess = useSuccess()
   const [goals, setGoals] = useState<Goal[]>([])
   const [showModal, setShowModal] = useState(false)
   const [editing, setEditing] = useState<Goal | null>(null)
@@ -63,7 +66,9 @@ export default function Goals() {
       }
       if (editing) await updateGoal(editing.id, payload)
       else await createGoal(payload)
-      setShowModal(false); load()
+      setShowModal(false)
+      showSuccess(editing ? 'Meta atualizada!' : 'Meta cadastrada!')
+      load()
     } catch {
       setError('Erro ao salvar meta.')
     } finally {
@@ -77,6 +82,7 @@ export default function Goals() {
     await updateGoal(goal.id, { saved_amount: Number(goal.saved_amount) + val })
     setDepositAmount((prev) => ({ ...prev, [goal.id]: '' }))
     setUpdatingId(null)
+    showSuccess('Aporte registrado!')
     load()
   }
 
@@ -139,11 +145,11 @@ export default function Goals() {
 
                 {updatingId === g.id ? (
                   <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>
-                    <input
-                      className="form-input" type="number" step="0.01" min="0.01"
+                    <CurrencyInput
+                      className="form-input"
                       placeholder="Valor depositado"
-                      value={depositAmount[g.id] ?? ''}
-                      onChange={(e) => setDepositAmount((p) => ({ ...p, [g.id]: e.target.value }))}
+                      value={Number(depositAmount[g.id]) || 0}
+                      onChange={(v) => setDepositAmount((p) => ({ ...p, [g.id]: v.toFixed(2) }))}
                       style={{ flex: 1 }}
                     />
                     <button className="btn btn-primary" onClick={() => handleDeposit(g)}>OK</button>
@@ -179,13 +185,13 @@ export default function Goals() {
               </label>
               <label className="form-label">
                 Valor alvo (R$)
-                <input className="form-input" type="number" step="0.01" min="0.01" value={form.target_amount}
-                  onChange={(e) => setForm((f) => ({ ...f, target_amount: e.target.value }))} required />
+                <CurrencyInput className="form-input" value={Number(form.target_amount) || 0}
+                  onChange={(v) => setForm((f) => ({ ...f, target_amount: v.toFixed(2) }))} required />
               </label>
               <label className="form-label">
                 Já guardado (R$)
-                <input className="form-input" type="number" step="0.01" min="0" value={form.saved_amount}
-                  onChange={(e) => setForm((f) => ({ ...f, saved_amount: e.target.value }))} />
+                <CurrencyInput className="form-input" value={Number(form.saved_amount) || 0}
+                  onChange={(v) => setForm((f) => ({ ...f, saved_amount: v.toFixed(2) }))} />
               </label>
               <label className="form-label">
                 Prazo (opcional)

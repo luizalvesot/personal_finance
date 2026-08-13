@@ -3,8 +3,10 @@ import { Pencil, Trash2, Plus, X } from 'lucide-react'
 import { getCreditCards, createCreditCard, updateCreditCard, deleteCreditCard } from '../api/creditCards'
 import { getBanks } from '../api/banks'
 import { useConfirm } from '../contexts/ConfirmContext'
+import { useSuccess } from '../contexts/SuccessContext'
 import type { CreditCard, Bank } from '../types'
 import CardChip from '../components/CardChip'
+import CurrencyInput from '../components/ui/CurrencyInput'
 
 interface FormState {
   bank_id: string
@@ -18,6 +20,7 @@ const empty: FormState = { bank_id: '', name: '', limit: '', closing_day: '10', 
 
 export default function CreditCards() {
   const confirmAction = useConfirm()
+  const showSuccess = useSuccess()
   const [cards, setCards] = useState<CreditCard[]>([])
   const [banks, setBanks] = useState<Bank[]>([])
   const [showModal, setShowModal] = useState(false)
@@ -75,6 +78,7 @@ export default function CreditCards() {
       if (editing) await updateCreditCard(editing.id, payload)
       else await createCreditCard(payload)
       setShowModal(false)
+      showSuccess(editing ? 'Cartão atualizado!' : 'Cartão cadastrado!')
       load()
     } catch (err: unknown) {
       const data = (err as { response?: { data?: { errors?: Record<string, string[]>; message?: string } } })?.response?.data
@@ -141,7 +145,8 @@ export default function CreditCards() {
               </label>
               <label className="form-label">
                 Limite (R$)
-                <input className="form-input" type="number" step="0.01" min="0" value={form.limit} onChange={field('limit')} required />
+                <CurrencyInput className="form-input" value={Number(form.limit) || 0}
+                  onChange={(v) => setForm((f) => ({ ...f, limit: v.toFixed(2) }))} required />
               </label>
               <label className="form-label">
                 Dia de fechamento

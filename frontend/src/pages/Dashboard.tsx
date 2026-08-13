@@ -10,12 +10,14 @@ import {
 import CardChip from '../components/CardChip'
 import { useAuthContext } from '../contexts/AuthContext'
 import { useConfirm } from '../contexts/ConfirmContext'
+import { useSuccess } from '../contexts/SuccessContext'
 import { getBalanceByAccount, getBalanceByAccountAsOf, getCardExpensesByMonth, getUpcomingInvoices, getIncomeVsExpenses } from '../api/reports'
 import { getTransactions } from '../api/transactions'
 import { getAccounts } from '../api/accounts'
 import { getCreditCards } from '../api/creditCards'
 import { payInvoice, unpayInvoice, getInvoicePayments } from '../api/invoicePayments'
 import type { AccountBalance, AccountBalanceAsOf, Transaction, CardExpenseByMonth, UpcomingInvoice, Account, CreditCard, MonthSummary } from '../types'
+import CurrencyInput from '../components/ui/CurrencyInput'
 
 function formatCurrency(v: number) {
   return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -135,6 +137,7 @@ export default function Dashboard() {
   const navigate = useNavigate()
   const { user } = useAuthContext()
   const confirmAction = useConfirm()
+  const showSuccess = useSuccess()
 
   const [selectedMonth, setSelectedMonth] = useState(currentMonth)
   const [selectedAccountId, setSelectedAccountId] = useState('all')
@@ -232,6 +235,7 @@ export default function Dashboard() {
         paid_at: payForm.paid_at,
       })
       setPayModal(null)
+      showSuccess('Fatura paga!')
       loadAll()
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
@@ -711,9 +715,8 @@ export default function Dashboard() {
               {payError && <p className="form-error">{payError}</p>}
               <label className="form-label">
                 Valor (R$)
-                <input className="form-input" type="number" step="0.01" min="0.01"
-                  value={payForm.amount}
-                  onChange={(e) => setPayForm((f) => ({ ...f, amount: e.target.value }))} required />
+                <CurrencyInput className="form-input" value={Number(payForm.amount) || 0}
+                  onChange={(v) => setPayForm((f) => ({ ...f, amount: v.toFixed(2) }))} required />
               </label>
               <label className="form-label">
                 Conta debitada

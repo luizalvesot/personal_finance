@@ -3,6 +3,7 @@ import { AuthProvider, useAuthContext } from './contexts/AuthContext'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { ToastProvider } from './contexts/ToastContext'
 import { ConfirmProvider } from './contexts/ConfirmContext'
+import { SuccessProvider } from './contexts/SuccessContext'
 import Layout from './components/layout/Layout'
 import Login from './pages/Login'
 import Register from './pages/Register'
@@ -40,7 +41,7 @@ function AppRoutes() {
       <Route path="/register" element={<GuestOnly><Register /></GuestOnly>} />
       <Route path="/forgot-password" element={<GuestOnly><ForgotPassword /></GuestOnly>} />
       <Route path="/reset-password" element={<GuestOnly><ResetPassword /></GuestOnly>} />
-      <Route element={<RequireAuth><ThemeProvider><ToastProvider><ConfirmProvider><Layout /></ConfirmProvider></ToastProvider></ThemeProvider></RequireAuth>}>
+      <Route element={<RequireAuth><ThemeProvider><ToastProvider><ConfirmProvider><SuccessProvider><Layout /></SuccessProvider></ConfirmProvider></ToastProvider></ThemeProvider></RequireAuth>}>
         <Route index element={<Dashboard />} />
         <Route path="transactions" element={<Transactions />} />
         <Route path="accounts" element={<Accounts />} />

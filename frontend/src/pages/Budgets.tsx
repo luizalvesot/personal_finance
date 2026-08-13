@@ -4,7 +4,9 @@ import { getBudgets, upsertBudget, deleteBudget } from '../api/budgets'
 import { getCategories } from '../api/categories'
 import { getExpensesByCategory } from '../api/reports'
 import { useConfirm } from '../contexts/ConfirmContext'
+import { useSuccess } from '../contexts/SuccessContext'
 import type { BudgetStatus, Category } from '../types'
+import CurrencyInput from '../components/ui/CurrencyInput'
 
 function formatCurrency(v: number) {
   return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -47,6 +49,7 @@ function last3MonthsRange() {
 
 export default function Budgets() {
   const confirmAction = useConfirm()
+  const showSuccess = useSuccess()
   const [budgets, setBudgets] = useState<BudgetStatus[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [showModal, setShowModal] = useState(false)
@@ -115,6 +118,7 @@ export default function Budgets() {
     try {
       await upsertBudget(Number(categoryId), Number(amount))
       setShowModal(false)
+      showSuccess('Orçamento salvo!')
       load()
     } catch {
       setError('Erro ao salvar orçamento.')
@@ -211,8 +215,8 @@ export default function Budgets() {
               </label>
               <label className="form-label">
                 Limite mensal (R$)
-                <input className="form-input" type="number" step="0.01" min="0.01" value={amount}
-                  onChange={(e) => setAmount(e.target.value)} required autoFocus />
+                <CurrencyInput className="form-input" value={Number(amount) || 0}
+                  onChange={(v) => setAmount(v.toFixed(2))} required autoFocus />
               </label>
               <div className="modal-footer">
                 <button type="button" className="btn btn-secondary" onClick={() => setShowModal(false)}>Cancelar</button>

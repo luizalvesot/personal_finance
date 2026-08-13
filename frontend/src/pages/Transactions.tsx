@@ -5,8 +5,10 @@ import { getAccounts } from '../api/accounts'
 import { getCreditCards } from '../api/creditCards'
 import { getCategories } from '../api/categories'
 import { useConfirm } from '../contexts/ConfirmContext'
+import { useSuccess } from '../contexts/SuccessContext'
 import type { Transaction, Account, CreditCard, Category } from '../types'
 import CardChip from '../components/CardChip'
+import CurrencyInput from '../components/ui/CurrencyInput'
 
 interface FormState {
   type: 'income' | 'expense'
@@ -43,6 +45,7 @@ function formatCurrency(v: number) {
 
 export default function Transactions() {
   const confirmAction = useConfirm()
+  const showSuccess = useSuccess()
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [accounts, setAccounts] = useState<Account[]>([])
   const [cards, setCards] = useState<CreditCard[]>([])
@@ -156,6 +159,7 @@ export default function Transactions() {
       if (editing) await updateTransaction(editing.id, payload)
       else await createTransaction(payload as Parameters<typeof createTransaction>[0])
       setShowModal(false)
+      showSuccess(editing ? 'Transação atualizada!' : 'Transação registrada!')
       loadTransactions()
     } catch (err: unknown) {
       const data = (err as { response?: { data?: { errors?: Record<string, string[]>; message?: string } } })?.response?.data
@@ -484,8 +488,8 @@ export default function Transactions() {
 
               <label className="form-label">
                 {form.payment_mode === 'parcelado' ? 'Valor total (R$)' : 'Valor (R$)'}
-                <input className="form-input" type="number" step="0.01" min="0.01" value={form.amount}
-                  onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))} required />
+                <CurrencyInput className="form-input" value={Number(form.amount) || 0}
+                  onChange={(v) => setForm((f) => ({ ...f, amount: v.toFixed(2) }))} required />
               </label>
 
               {form.payment_mode === 'parcelado' && isParceladoMode && !editing && (

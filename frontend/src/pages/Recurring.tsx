@@ -6,8 +6,10 @@ import { getCreditCards } from '../api/creditCards'
 import { getCategories } from '../api/categories'
 import { useConfirm } from '../contexts/ConfirmContext'
 import { useToast } from '../contexts/ToastContext'
+import { useSuccess } from '../contexts/SuccessContext'
 import type { RecurringTransaction, Account, CreditCard, Category } from '../types'
 import CardChip from '../components/CardChip'
+import CurrencyInput from '../components/ui/CurrencyInput'
 
 function formatCurrency(v: number) {
   return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -26,6 +28,7 @@ const emptyForm: FormState = {
 export default function Recurring() {
   const confirmAction = useConfirm()
   const { notify } = useToast()
+  const showSuccess = useSuccess()
   const [recurring, setRecurring] = useState<RecurringTransaction[]>([])
   const [accounts, setAccounts] = useState<Account[]>([])
   const [cards, setCards] = useState<CreditCard[]>([])
@@ -75,7 +78,9 @@ export default function Recurring() {
       }
       if (editing) await updateRecurring(editing.id, payload)
       else await createRecurring(payload as Parameters<typeof createRecurring>[0])
-      setShowModal(false); load()
+      setShowModal(false)
+      showSuccess(editing ? 'Lançamento recorrente atualizado!' : 'Lançamento recorrente cadastrado!')
+      load()
     } catch (err: unknown) {
       const data = (err as { response?: { data?: { message?: string } } })?.response?.data
       setError(data?.message ?? 'Erro ao salvar.')
@@ -272,8 +277,8 @@ export default function Recurring() {
               )}
               <label className="form-label">
                 Valor (R$)
-                <input className="form-input" type="number" step="0.01" min="0.01" value={form.amount}
-                  onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))} required />
+                <CurrencyInput className="form-input" value={Number(form.amount) || 0}
+                  onChange={(v) => setForm((f) => ({ ...f, amount: v.toFixed(2) }))} required />
               </label>
               <label className="form-label">
                 Descrição
