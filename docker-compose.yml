@@ -16,7 +16,7 @@ services:
       DB_HOST: postgres
       DB_PORT: 5432
       DB_DATABASE: financas
-      DB_USERNAME: local_app
+      DB_USERNAME: personal_finance
       DB_PASSWORD: ${DB_PASSWORD}
       SANCTUM_STATEFUL_DOMAINS: personalfinance.tec.br
       FRONTEND_URL: https://personalfinance.tec.br
