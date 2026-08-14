@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, type FormEvent } from 'react'
-import { Pencil, Trash2, Plus, X, ChevronDown, ChevronRight, Sparkles, SlidersHorizontal, ArrowUp, ArrowDown, ArrowUpDown, Repeat } from 'lucide-react'
-import { getTransactions, createTransaction, updateTransaction, deleteTransaction, suggestCategory } from '../api/transactions'
+import { Pencil, Trash2, Plus, X, ChevronDown, ChevronRight, Sparkles, SlidersHorizontal, ArrowUp, ArrowDown, ArrowUpDown, Repeat, Loader2 } from 'lucide-react'
+import { getTransactions, getTransactionsPage, createTransaction, updateTransaction, deleteTransaction, suggestCategory } from '../api/transactions'
 import { getAccounts } from '../api/accounts'
 import { getCreditCards } from '../api/creditCards'
 import { getCategories } from '../api/categories'
@@ -24,6 +24,8 @@ interface FormState {
 }
 
 type SortCol = 'date' | 'description' | 'category' | 'account' | 'amount'
+
+const PAGE_SIZE = 100
 
 const today = new Date().toISOString().slice(0, 10)
 const empty: FormState = {
@@ -67,8 +69,26 @@ export default function Transactions() {
   const [sortCol, setSortCol] = useState<SortCol>('date')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
 
+  // Paginação (só se aplica quando não há filtro de período — aí a lista é potencialmente ilimitada)
+  const [page, setPage] = useState(1)
+  const [lastPage, setLastPage] = useState(1)
+  const [loadingMore, setLoadingMore] = useState(false)
+
   const [suggestion, setSuggestion] = useState<{ id: number; name: string } | null>(null)
   const suggestTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  function buildParams(): Record<string, string> {
+    const params: Record<string, string> = { sort: sortCol, dir: sortDir }
+    if (filterType) params.type = filterType
+    if (filterPeriod) params.period = filterPeriod
+    if (filterCategory) params.category_id = filterCategory
+    if (filterAccountCard) {
+      const [kind, id] = filterAccountCard.split(':')
+      if (kind === 'account') params.account_id = id
+      else if (kind === 'card') params.credit_card_id = id
+    }
+    return params
+  }
 
   async function loadMeta() {
     const [accRes, cardRes, catRes] = await Promise.all([getAccounts(), getCreditCards(), getCategories()])
@@ -78,21 +98,36 @@ export default function Transactions() {
   }
 
   async function loadTransactions() {
-    const params: Record<string, string> = {}
-    if (filterType) params.type = filterType
-    if (filterPeriod) params.period = filterPeriod
-    if (filterCategory) params.category_id = filterCategory
-    if (filterAccountCard) {
-      const [kind, id] = filterAccountCard.split(':')
-      if (kind === 'account') params.account_id = id
-      else if (kind === 'card') params.credit_card_id = id
+    const params = buildParams()
+    if (filterPeriod) {
+      // Um único mês nunca cresce sem limite — carrega tudo de uma vez, sem paginar.
+      const res = await getTransactions(params as Parameters<typeof getTransactions>[0])
+      setTransactions(res.data.data)
+      setPage(1)
+      setLastPage(1)
+      return
     }
-    const res = await getTransactions(params as Parameters<typeof getTransactions>[0])
+    const res = await getTransactionsPage(1, PAGE_SIZE, params as Parameters<typeof getTransactionsPage>[2])
     setTransactions(res.data.data)
+    setPage(res.data.meta.current_page)
+    setLastPage(res.data.meta.last_page)
+  }
+
+  async function loadMore() {
+    if (page >= lastPage || loadingMore) return
+    setLoadingMore(true)
+    try {
+      const res = await getTransactionsPage(page + 1, PAGE_SIZE, buildParams() as Parameters<typeof getTransactionsPage>[2])
+      setTransactions((prev) => [...prev, ...res.data.data])
+      setPage(res.data.meta.current_page)
+      setLastPage(res.data.meta.last_page)
+    } finally {
+      setLoadingMore(false)
+    }
   }
 
   useEffect(() => { loadMeta() }, [])
-  useEffect(() => { loadTransactions() }, [filterType, filterPeriod, filterCategory, filterAccountCard])
+  useEffect(() => { loadTransactions() }, [filterType, filterPeriod, filterCategory, filterAccountCard, sortCol, sortDir])
 
   function handleDescriptionChange(value: string) {
     setForm((f) => ({ ...f, description: value }))
@@ -173,22 +208,6 @@ export default function Transactions() {
   function handleSort(col: SortCol) {
     if (sortCol === col) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))
     else { setSortCol(col); setSortDir('asc') }
-  }
-
-  function sortedTxs(txs: Transaction[]) {
-    return [...txs].sort((a, b) => {
-      let av: string | number = ''
-      let bv: string | number = ''
-      switch (sortCol) {
-        case 'date': av = a.transaction_date; bv = b.transaction_date; break
-        case 'description': av = a.description.toLowerCase(); bv = b.description.toLowerCase(); break
-        case 'category': av = a.category?.name?.toLowerCase() ?? ''; bv = b.category?.name?.toLowerCase() ?? ''; break
-        case 'account': av = (a.account?.name ?? a.credit_card?.name ?? '').toLowerCase(); bv = (b.account?.name ?? b.credit_card?.name ?? '').toLowerCase(); break
-        case 'amount': av = Number(a.amount); bv = Number(b.amount); break
-      }
-      const cmp = av < bv ? -1 : av > bv ? 1 : 0
-      return sortDir === 'asc' ? cmp : -cmp
-    })
   }
 
   function SortIcon({ col }: { col: SortCol }) {
@@ -272,7 +291,7 @@ export default function Transactions() {
                 </tr>
               </thead>
               <tbody>
-                {sortedTxs(txs).map((tx) => (
+                {txs.map((tx) => (
                   <tr key={tx.id}>
                     <td>{tx.transaction_date.slice(8, 10)}/{tx.transaction_date.slice(5, 7)}/{tx.transaction_date.slice(0, 4)}</td>
                     <td>
@@ -409,6 +428,15 @@ export default function Transactions() {
           <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '32px 0' }}>
             Nenhuma transação encontrada.
           </p>
+        )}
+
+        {!filterPeriod && page < lastPage && (
+          <div style={{ display: 'flex', justifyContent: 'center', padding: '12px 0' }}>
+            <button className="btn btn-secondary" onClick={loadMore} disabled={loadingMore}>
+              {loadingMore ? <Loader2 size={15} className="spin" /> : null}
+              {loadingMore ? 'Carregando…' : 'Carregar mais transações'}
+            </button>
+          </div>
         )}
       </div>
 

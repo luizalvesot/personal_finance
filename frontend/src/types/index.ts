@@ -53,6 +53,7 @@ export interface Category {
   type: 'income' | 'expense'
   color: string
   created_at: string
+  transactions_count?: number
 }
 
 export interface Transaction {
@@ -74,6 +75,16 @@ export interface Transaction {
 
 export interface ApiResponse<T> {
   data: T
+}
+
+export interface PaginatedResponse<T> {
+  data: T
+  meta: {
+    current_page: number
+    last_page: number
+    per_page: number
+    total: number
+  }
 }
 
 export interface AuthResponse {

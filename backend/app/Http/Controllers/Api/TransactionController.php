@@ -20,8 +20,7 @@ class TransactionController extends Controller
     {
         $query = $request->user()
             ->transactions()
-            ->with(['category', 'account', 'creditCard'])
-            ->orderBy('transaction_date', 'desc');
+            ->with(['category', 'account', 'creditCard']);
 
         if ($request->filled('type')) {
             $query->where('type', $request->type);
@@ -37,6 +36,38 @@ class TransactionController extends Controller
         }
         if ($request->filled('period')) {
             $query->whereRaw("TO_CHAR(transaction_date, 'YYYY-MM') = ?", [$request->period]);
+        }
+
+        $dir = $request->input('dir') === 'asc' ? 'asc' : 'desc';
+
+        switch ($request->input('sort', 'date')) {
+            case 'description':
+                $query->orderBy('transactions.description', $dir);
+                break;
+            case 'amount':
+                $query->orderBy('transactions.amount', $dir);
+                break;
+            case 'category':
+                $query->select('transactions.*')
+                    ->leftJoin('categories', 'categories.id', '=', 'transactions.category_id')
+                    ->orderBy('categories.name', $dir);
+                break;
+            case 'account':
+                $query->select('transactions.*')
+                    ->leftJoin('accounts', 'accounts.id', '=', 'transactions.account_id')
+                    ->leftJoin('credit_cards', 'credit_cards.id', '=', 'transactions.credit_card_id')
+                    ->orderByRaw('COALESCE(accounts.name, credit_cards.name) ' . $dir);
+                break;
+            default:
+                $query->orderBy('transactions.transaction_date', $dir);
+                break;
+        }
+
+        $query->orderBy('transactions.id', $dir);
+
+        if ($request->filled('page')) {
+            $perPage = max(1, min($request->integer('per_page', 30), 100));
+            return TransactionResource::collection($query->paginate($perPage))->response();
         }
 
         return TransactionResource::collection($query->get())->response();

@@ -116,9 +116,13 @@ export default function Categories() {
     setShowModal(true)
   }
 
-  async function handleDelete(id: number) {
-    if (!(await confirmAction('Excluir esta categoria?', { danger: true }))) return
-    await deleteCategory(id)
+  async function handleDelete(cat: Category) {
+    const count = cat.transactions_count ?? 0
+    const message = count > 0
+      ? `Excluir esta categoria? Ela tem ${count} ${count === 1 ? 'transação vinculada' : 'transações vinculadas'} — elas continuam no histórico, mas a categoria não aparece mais pra novos lançamentos.`
+      : 'Excluir esta categoria?'
+    if (!(await confirmAction(message, { danger: true }))) return
+    await deleteCategory(cat.id)
     load()
   }
 
@@ -152,7 +156,7 @@ export default function Categories() {
             <span className="category-color" style={{ background: cat.color }} />
             <span className="category-name">{cat.name}</span>
             <button className="btn btn-icon" onClick={() => openEdit(cat)}><Pencil size={15} /></button>
-            <button className="btn btn-icon danger" onClick={() => handleDelete(cat.id)}><Trash2 size={15} /></button>
+            <button className="btn btn-icon danger" onClick={() => handleDelete(cat)}><Trash2 size={15} /></button>
           </div>
         ))}
       </div>

@@ -94,6 +94,34 @@ a:hover { text-decoration: underline }
 .user-dropdown-item.danger { color: var(--danger) }
 .user-dropdown-item.danger:hover { background: color-mix(in srgb, var(--danger) 8%, transparent) }
 
+/* ── Alertas (sino) ──────────────────────────────────────────────── */
+.notif-menu { position: relative }
+.notif-bell {
+  position: relative; width: 30px; height: 30px; border-radius: 50%;
+  background: none; border: 1px solid var(--border); color: var(--text);
+  cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.notif-bell:hover { background: var(--surface-2) }
+.notif-badge {
+  position: absolute; top: -4px; right: -4px; min-width: 16px; height: 16px; padding: 0 3px;
+  border-radius: 999px; background: var(--danger); color: #FFFFFF;
+  font-size: 10px; font-weight: 700; line-height: 16px; text-align: center;
+}
+.notif-dropdown {
+  position: absolute; right: 0; top: calc(100% + 6px); background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--radius); width: 320px; max-width: 88vw;
+  max-height: 360px; overflow-y: auto; box-shadow: var(--shadow); z-index: 200;
+}
+.notif-dropdown-header { padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 600 }
+.notif-empty { padding: 16px 14px; font-size: 13px; color: var(--text-muted) }
+.notif-item {
+  padding: 10px 14px; font-size: 13px; color: var(--text); border-bottom: 1px solid var(--border);
+  border-left: 3px solid transparent;
+}
+.notif-item:last-child { border-bottom: none }
+.notif-item--warning { border-left-color: var(--invoice) }
+.notif-item--danger { border-left-color: var(--danger) }
+
 /* ── Auth feedback ───────────────────────────────────────────────── */
 .form-success { color: var(--success-fg); font-size: 13px; padding: 8px 12px; background: var(--success-bg); border-radius: 6px }
 
@@ -474,6 +502,10 @@ a:hover { text-decoration: underline }
 @keyframes success-fade-in { from { opacity: 0 } to { opacity: 1 } }
 @keyframes success-pop { from { opacity: 0; transform: scale(.9) } to { opacity: 1; transform: scale(1) } }
 @keyframes success-check-pop { from { opacity: 0; transform: scale(.4) } to { opacity: 1; transform: scale(1) } }
+
+/* ── Loading spinner ─────────────────────────────────────────────── */
+.spin { animation: spin .8s linear infinite }
+@keyframes spin { from { transform: rotate(0deg) } to { transform: rotate(360deg) } }
 
 /* ── Mobile ──────────────────────────────────────────────────────── */
 @media (max-width: 768px) {

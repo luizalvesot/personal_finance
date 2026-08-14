@@ -17,7 +17,7 @@ class CategoryController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $categories = $request->user()->categories()->get();
+        $categories = $request->user()->categories()->withCount('transactions')->get();
         return CategoryResource::collection($categories)->response();
     }
 

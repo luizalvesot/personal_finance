@@ -1,5 +1,5 @@
 import api from './axios'
-import type { ApiResponse, Transaction } from '../types'
+import type { ApiResponse, PaginatedResponse, Transaction } from '../types'
 
 export interface TransactionFilters {
   type?: 'income' | 'expense'
@@ -9,8 +9,22 @@ export interface TransactionFilters {
   period?: string
 }
 
+export interface TransactionSort {
+  sort?: 'date' | 'description' | 'category' | 'account' | 'amount'
+  dir?: 'asc' | 'desc'
+}
+
 export const getTransactions = (filters?: TransactionFilters) =>
   api.get<ApiResponse<Transaction[]>>('/transactions', { params: filters })
+
+export const getTransactionsPage = (
+  page: number,
+  perPage: number,
+  filters?: TransactionFilters & TransactionSort,
+) =>
+  api.get<PaginatedResponse<Transaction[]>>('/transactions', {
+    params: { ...filters, page, per_page: perPage },
+  })
 
 export const createTransaction = (data: {
   category_id: number

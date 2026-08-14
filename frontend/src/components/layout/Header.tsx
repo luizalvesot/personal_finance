@@ -4,6 +4,7 @@ import { useTheme } from '../../hooks/useTheme'
 import { useAuthContext } from '../../contexts/AuthContext'
 import { changePassword } from '../../api/auth'
 import HelpModal from '../HelpModal'
+import NotificationBell from './NotificationBell'
 
 interface HeaderProps {
   title: string
@@ -88,6 +89,7 @@ export default function Header({ title, onMenuClick }: HeaderProps) {
             {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
           </button>
           <button className="help-btn" onClick={() => setShowHelp(true)} title="Ajuda">?</button>
+          <NotificationBell />
 
           <div className="user-menu" ref={dropdownRef}>
             <button className="user-menu-btn" onClick={() => setDropdownOpen((v) => !v)}>
