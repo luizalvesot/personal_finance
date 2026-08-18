@@ -112,15 +112,30 @@ a:hover { text-decoration: underline }
   border: 1px solid var(--border); border-radius: var(--radius); width: 320px; max-width: 88vw;
   max-height: 360px; overflow-y: auto; box-shadow: var(--shadow); z-index: 200;
 }
-.notif-dropdown-header { padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 600 }
+.notif-dropdown-header {
+  padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 600;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.notif-mark-all {
+  background: none; border: none; color: var(--brand); font-size: 11px; font-weight: 500;
+  cursor: pointer; padding: 0; flex-shrink: 0;
+}
+.notif-mark-all:hover { text-decoration: underline }
 .notif-empty { padding: 16px 14px; font-size: 13px; color: var(--text-muted) }
 .notif-item {
+  display: flex; align-items: flex-start; gap: 8px;
   padding: 10px 14px; font-size: 13px; color: var(--text); border-bottom: 1px solid var(--border);
   border-left: 3px solid transparent;
 }
 .notif-item:last-child { border-bottom: none }
 .notif-item--warning { border-left-color: var(--invoice) }
 .notif-item--danger { border-left-color: var(--danger) }
+.notif-item span { flex: 1 }
+.notif-dismiss {
+  background: none; border: none; color: var(--text-soft); cursor: pointer; padding: 2px;
+  display: flex; flex-shrink: 0; border-radius: 4px;
+}
+.notif-dismiss:hover { background: var(--surface-2); color: var(--text) }
 
 /* ── Auth feedback ───────────────────────────────────────────────── */
 .form-success { color: var(--success-fg); font-size: 13px; padding: 8px 12px; background: var(--success-bg); border-radius: 6px }
