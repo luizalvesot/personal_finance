@@ -63,6 +63,9 @@ export const uploadReceipt = (transactionId: number, file: File) => {
 export const deleteReceipt = (transactionId: number) =>
   api.delete(`/transactions/${transactionId}/receipt`)
 
+export const getReceipt = (transactionId: number) =>
+  api.get<Blob>(`/transactions/${transactionId}/receipt`, { responseType: 'blob' })
+
 export const suggestCategory = (description: string, type?: 'income' | 'expense') =>
   api.get<{ data: { id: number; name: string; color: string; type: string } | null }>(
     '/transactions/suggest-category',

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, type FormEvent } from 'react'
 import { Pencil, Trash2, Plus, X, ChevronDown, ChevronRight, Sparkles, SlidersHorizontal, ArrowUp, ArrowDown, ArrowUpDown, Repeat, Loader2, Download, Paperclip } from 'lucide-react'
-import { getTransactions, getTransactionsPage, createTransaction, updateTransaction, deleteTransaction, suggestCategory, uploadReceipt, deleteReceipt } from '../api/transactions'
+import { getTransactions, getTransactionsPage, createTransaction, updateTransaction, deleteTransaction, suggestCategory, uploadReceipt, deleteReceipt, getReceipt } from '../api/transactions'
 import { getAccounts } from '../api/accounts'
 import { getCreditCards } from '../api/creditCards'
 import { getCategories } from '../api/categories'
@@ -58,6 +58,8 @@ export default function Transactions() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [uploadingReceipt, setUploadingReceipt] = useState(false)
+  const [loadingReceipt, setLoadingReceipt] = useState(false)
+  const [receiptPreview, setReceiptPreview] = useState<{ url: string; mime: string; name: string } | null>(null)
 
   // Filters
   const [showFilters, setShowFilters] = useState(false)
@@ -208,6 +210,27 @@ export default function Transactions() {
     await deleteReceipt(editing.id)
     setEditing((prev) => prev ? { ...prev, has_receipt: false, receipt_original_name: null } : prev)
     loadTransactions()
+  }
+
+  async function handleViewReceipt() {
+    if (!editing) return
+    setLoadingReceipt(true)
+    setError('')
+    try {
+      const response = await getReceipt(editing.id)
+      const mime = response.data.type || 'application/octet-stream'
+      const url = URL.createObjectURL(response.data)
+      setReceiptPreview({ url, mime, name: editing.receipt_original_name ?? 'Comprovante' })
+    } catch {
+      setError('Erro ao carregar o comprovante.')
+    } finally {
+      setLoadingReceipt(false)
+    }
+  }
+
+  function closeReceiptPreview() {
+    if (receiptPreview) URL.revokeObjectURL(receiptPreview.url)
+    setReceiptPreview(null)
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -593,14 +616,14 @@ export default function Transactions() {
                   <span>Comprovante</span>
                   {editing.has_receipt ? (
                     <div className="receipt-row">
-                      <a
-                        href={`/api/transactions/${editing.id}/receipt`}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                      <button
+                        type="button"
                         className="receipt-link"
+                        onClick={handleViewReceipt}
+                        disabled={loadingReceipt}
                       >
-                        <Paperclip size={14} /> {editing.receipt_original_name ?? 'Ver comprovante'}
-                      </a>
+                        <Paperclip size={14} /> {loadingReceipt ? 'Carregando…' : (editing.receipt_original_name ?? 'Ver comprovante')}
+                      </button>
                       <button type="button" className="btn btn-icon danger" onClick={handleRemoveReceipt} title="Remover comprovante">
                         <Trash2 size={14} />
                       </button>
@@ -625,6 +648,24 @@ export default function Transactions() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {receiptPreview && (
+        <div className="modal-overlay" onClick={closeReceiptPreview}>
+          <div className="modal modal-receipt" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>{receiptPreview.name}</h3>
+              <button className="btn btn-icon" onClick={closeReceiptPreview}><X size={18} /></button>
+            </div>
+            <div className="receipt-preview-body">
+              {receiptPreview.mime === 'application/pdf' ? (
+                <iframe src={receiptPreview.url} title={receiptPreview.name} className="receipt-preview-pdf" />
+              ) : (
+                <img src={receiptPreview.url} alt={receiptPreview.name} className="receipt-preview-image" />
+              )}
+            </div>
           </div>
         </div>
       )}

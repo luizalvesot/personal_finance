@@ -18,6 +18,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
 
         $middleware->statefulApi();
+
+        // App é API-only: não existe rota "login" web para redirecionar convidados.
+        // Sem isto, o Laravel tenta montar route('login') e quebra com 500 em vez
+        // de devolver um 401 limpo quando a requisição não sinaliza "espera JSON"
+        // (ex: navegação direta do navegador, não uma chamada via axios).
+        $middleware->redirectGuestsTo(fn () => null);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
