@@ -7,6 +7,7 @@ use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Services\TwoFactorService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,6 +18,8 @@ use Illuminate\Support\Facades\Password;
 
 class AuthController extends Controller
 {
+    public function __construct(private TwoFactorService $twoFactorService) {}
+
     public function register(RegisterRequest $request): JsonResponse
     {
         $user = User::create([
@@ -42,6 +45,40 @@ class AuthController extends Controller
             return response()->json(['message' => 'Credenciais inválidas.'], 401);
         }
 
+        if ($user->hasTwoFactorEnabled()) {
+            $request->session()->put('2fa_user_id', $user->id);
+            return response()->json(['two_factor' => true]);
+        }
+
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        return response()->json([
+            'user' => new UserResource($user->load('preference')),
+        ]);
+    }
+
+    public function twoFactorChallenge(Request $request): JsonResponse
+    {
+        $request->validate(['code' => ['required', 'string']]);
+
+        $userId = $request->session()->get('2fa_user_id');
+
+        if (!$userId) {
+            return response()->json(['message' => 'Sessão de verificação expirada. Faça login novamente.'], 419);
+        }
+
+        $user = User::findOrFail($userId);
+        $code = trim($request->code);
+
+        $valid = $this->twoFactorService->verifyCode($user->two_factor_secret, $code)
+            || $this->twoFactorService->consumeRecoveryCode($user, $code);
+
+        if (!$valid) {
+            return response()->json(['message' => 'Código inválido.'], 422);
+        }
+
+        $request->session()->forget('2fa_user_id');
         Auth::login($user);
         $request->session()->regenerate();
 

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, type FormEvent } from 'react'
-import { Pencil, Trash2, Plus, X, ChevronDown, ChevronRight, Sparkles, SlidersHorizontal, ArrowUp, ArrowDown, ArrowUpDown, Repeat, Loader2, Download } from 'lucide-react'
-import { getTransactions, getTransactionsPage, createTransaction, updateTransaction, deleteTransaction, suggestCategory } from '../api/transactions'
+import { Pencil, Trash2, Plus, X, ChevronDown, ChevronRight, Sparkles, SlidersHorizontal, ArrowUp, ArrowDown, ArrowUpDown, Repeat, Loader2, Download, Paperclip } from 'lucide-react'
+import { getTransactions, getTransactionsPage, createTransaction, updateTransaction, deleteTransaction, suggestCategory, uploadReceipt, deleteReceipt } from '../api/transactions'
 import { getAccounts } from '../api/accounts'
 import { getCreditCards } from '../api/creditCards'
 import { getCategories } from '../api/categories'
@@ -57,6 +57,7 @@ export default function Transactions() {
   const [form, setForm] = useState<FormState>(empty)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [uploadingReceipt, setUploadingReceipt] = useState(false)
 
   // Filters
   const [showFilters, setShowFilters] = useState(false)
@@ -180,6 +181,32 @@ export default function Transactions() {
   async function handleDelete(id: number) {
     if (!(await confirmAction('Excluir esta transação?', { danger: true }))) return
     await deleteTransaction(id)
+    loadTransactions()
+  }
+
+  async function handleReceiptChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file || !editing) return
+    setUploadingReceipt(true)
+    setError('')
+    try {
+      const { data } = await uploadReceipt(editing.id, file)
+      setEditing((prev) => prev ? { ...prev, has_receipt: data.data.has_receipt, receipt_original_name: data.data.receipt_original_name } : prev)
+      loadTransactions()
+    } catch (err: unknown) {
+      const errData = (err as { response?: { data?: { message?: string; errors?: Record<string, string[]> } } })?.response?.data
+      setError(errData?.errors ? Object.values(errData.errors).flat().join(' ') : (errData?.message ?? 'Erro ao enviar comprovante.'))
+    } finally {
+      setUploadingReceipt(false)
+      e.target.value = ''
+    }
+  }
+
+  async function handleRemoveReceipt() {
+    if (!editing) return
+    if (!(await confirmAction('Remover o comprovante desta transação?', { danger: true }))) return
+    await deleteReceipt(editing.id)
+    setEditing((prev) => prev ? { ...prev, has_receipt: false, receipt_original_name: null } : prev)
     loadTransactions()
   }
 
@@ -560,6 +587,36 @@ export default function Transactions() {
                 <input className="form-input" type="date" value={form.transaction_date}
                   onChange={(e) => setForm((f) => ({ ...f, transaction_date: e.target.value }))} required />
               </label>
+
+              {editing && (
+                <div className="form-label">
+                  <span>Comprovante</span>
+                  {editing.has_receipt ? (
+                    <div className="receipt-row">
+                      <a
+                        href={`/api/transactions/${editing.id}/receipt`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="receipt-link"
+                      >
+                        <Paperclip size={14} /> {editing.receipt_original_name ?? 'Ver comprovante'}
+                      </a>
+                      <button type="button" className="btn btn-icon danger" onClick={handleRemoveReceipt} title="Remover comprovante">
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  ) : (
+                    <input
+                      className="form-input"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,application/pdf"
+                      onChange={handleReceiptChange}
+                      disabled={uploadingReceipt}
+                    />
+                  )}
+                  {uploadingReceipt && <span className="receipt-hint">Enviando…</span>}
+                </div>
+              )}
 
               <div className="modal-footer">
                 <button type="button" className="btn btn-secondary" onClick={() => setShowModal(false)}>Cancelar</button>

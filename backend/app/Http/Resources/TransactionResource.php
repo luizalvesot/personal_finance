@@ -21,6 +21,8 @@ class TransactionResource extends JsonResource
             'account_id'       => $this->account_id,
             'credit_card_id'   => $this->credit_card_id,
             'is_recurring'     => $this->recurring_transaction_id !== null,
+            'has_receipt'      => $this->receipt_path !== null,
+            'receipt_original_name' => $this->receipt_original_name,
             'category'         => new CategoryResource($this->whenLoaded('category')),
             'account'          => new AccountResource($this->whenLoaded('account')),
             'credit_card'      => new CreditCardResource($this->whenLoaded('creditCard')),

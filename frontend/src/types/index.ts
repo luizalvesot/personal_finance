@@ -14,6 +14,7 @@ export interface User {
   name: string
   email: string
   email_verified_at: string | null
+  two_factor_enabled: boolean
   created_at: string
   preference?: {
     theme: 'light' | 'dark'
@@ -69,6 +70,8 @@ export interface Transaction {
   account_id: number | null
   credit_card_id: number | null
   is_recurring: boolean
+  has_receipt: boolean
+  receipt_original_name: string | null
   category: Category
   account?: Account
   credit_card?: CreditCard
@@ -91,6 +94,12 @@ export interface PaginatedResponse<T> {
 export interface AuthResponse {
   user: User
 }
+
+export interface TwoFactorRequiredResponse {
+  two_factor: true
+}
+
+export type LoginResponse = AuthResponse | TwoFactorRequiredResponse
 
 // Report types
 export interface ExpenseByCategory {

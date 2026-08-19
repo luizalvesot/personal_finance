@@ -13,6 +13,8 @@ use App\Http\Controllers\Api\GoalController;
 use App\Http\Controllers\Api\RecurringTransactionController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\TransactionController;
+use App\Http\Controllers\Api\TransactionReceiptController;
+use App\Http\Controllers\Api\TwoFactorController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\UserPreferenceController;
 use Illuminate\Support\Facades\Route;
@@ -25,6 +27,7 @@ Route::get('sanctum/csrf-cookie', [CsrfCookieController::class, 'show'])->middle
 Route::prefix('auth')->group(function () {
     Route::post('register', [AuthController::class, 'register'])->middleware('throttle:5,1');
     Route::post('login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+    Route::post('2fa-challenge', [AuthController::class, 'twoFactorChallenge'])->middleware('throttle:5,1');
     Route::post('forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:5,1');
     Route::post('reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1');
 
@@ -55,6 +58,9 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::get('transactions/suggest-category', [TransactionController::class, 'suggestCategory']);
     Route::get('transactions/export', [ExportController::class, 'transactionsCsv']);
     Route::apiResource('transactions', TransactionController::class);
+    Route::post('transactions/{transaction}/receipt', [TransactionReceiptController::class, 'store']);
+    Route::get('transactions/{transaction}/receipt', [TransactionReceiptController::class, 'show']);
+    Route::delete('transactions/{transaction}/receipt', [TransactionReceiptController::class, 'destroy']);
 
     Route::apiResource('budgets', BudgetController::class)->only(['index', 'destroy']);
     Route::put('budgets', [BudgetController::class, 'upsert']);
@@ -76,6 +82,12 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         Route::get('preferences', [UserPreferenceController::class, 'show']);
         Route::put('preferences', [UserPreferenceController::class, 'update']);
         Route::put('password', [UserController::class, 'changePassword']);
+    });
+
+    Route::prefix('2fa')->group(function () {
+        Route::post('enable', [TwoFactorController::class, 'enable']);
+        Route::post('confirm', [TwoFactorController::class, 'confirm']);
+        Route::post('disable', [TwoFactorController::class, 'disable']);
     });
 
     Route::prefix('reports')->group(function () {

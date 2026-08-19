@@ -50,6 +50,19 @@ export const updateTransaction = (id: number, data: Partial<{
 export const deleteTransaction = (id: number) =>
   api.delete(`/transactions/${id}`)
 
+export const uploadReceipt = (transactionId: number, file: File) => {
+  const formData = new FormData()
+  formData.append('receipt', file)
+  return api.post<{ data: { has_receipt: boolean; receipt_original_name: string } }>(
+    `/transactions/${transactionId}/receipt`,
+    formData,
+    { headers: { 'Content-Type': undefined } },
+  )
+}
+
+export const deleteReceipt = (transactionId: number) =>
+  api.delete(`/transactions/${transactionId}/receipt`)
+
 export const suggestCategory = (description: string, type?: 'income' | 'expense') =>
   api.get<{ data: { id: number; name: string; color: string; type: string } | null }>(
     '/transactions/suggest-category',

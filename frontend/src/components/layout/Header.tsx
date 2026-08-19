@@ -1,10 +1,11 @@
 import { useState, useRef, useEffect, type FormEvent } from 'react'
-import { Sun, Moon, Menu, ChevronDown, KeyRound, LogOut, X } from 'lucide-react'
+import { Sun, Moon, Menu, ChevronDown, KeyRound, LogOut, X, ShieldCheck } from 'lucide-react'
 import { useTheme } from '../../hooks/useTheme'
 import { useAuthContext } from '../../contexts/AuthContext'
 import { changePassword } from '../../api/auth'
 import HelpModal from '../HelpModal'
 import NotificationBell from './NotificationBell'
+import TwoFactorModal from '../TwoFactorModal'
 
 interface HeaderProps {
   title: string
@@ -18,6 +19,7 @@ export default function Header({ title, onMenuClick }: HeaderProps) {
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [showModal, setShowModal] = useState(false)
   const [showHelp, setShowHelp] = useState(false)
+  const [showTwoFactor, setShowTwoFactor] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
   const [currentPassword, setCurrentPassword] = useState('')
@@ -107,6 +109,9 @@ export default function Header({ title, onMenuClick }: HeaderProps) {
                 <button className="user-dropdown-item" onClick={openChangePassword}>
                   <KeyRound size={15} /> Alterar senha
                 </button>
+                <button className="user-dropdown-item" onClick={() => { setDropdownOpen(false); setShowTwoFactor(true) }}>
+                  <ShieldCheck size={15} /> Autenticação de dois fatores
+                </button>
                 <button className="user-dropdown-item danger" onClick={logout}>
                   <LogOut size={15} /> Sair
                 </button>
@@ -117,6 +122,7 @@ export default function Header({ title, onMenuClick }: HeaderProps) {
       </header>
 
       {showHelp && <HelpModal onClose={() => setShowHelp(false)} />}
+      {showTwoFactor && <TwoFactorModal onClose={() => setShowTwoFactor(false)} />}
 
       {showModal && (
         <div className="modal-overlay" onClick={() => setShowModal(false)}>

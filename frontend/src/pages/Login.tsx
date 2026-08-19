@@ -4,11 +4,13 @@ import { useAuth } from '../hooks/useAuth'
 import AuthLayout from '../components/layout/AuthLayout'
 
 export default function Login() {
-  const { login } = useAuth()
+  const { login, completeTwoFactorChallenge } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [code, setCode] = useState('')
+  const [needsTwoFactor, setNeedsTwoFactor] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -19,8 +21,12 @@ export default function Login() {
     setError('')
     setLoading(true)
     try {
-      await login(email, password)
-      navigate('/')
+      const { twoFactorRequired } = await login(email, password)
+      if (twoFactorRequired) {
+        setNeedsTwoFactor(true)
+      } else {
+        navigate('/')
+      }
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
@@ -29,6 +35,56 @@ export default function Login() {
     } finally {
       setLoading(false)
     }
+  }
+
+  async function handleTwoFactorSubmit(e: FormEvent) {
+    e.preventDefault()
+    setError('')
+    setLoading(true)
+    try {
+      await completeTwoFactorChallenge(code)
+      navigate('/')
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
+        'Código inválido.'
+      setError(msg)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (needsTwoFactor) {
+    return (
+      <AuthLayout>
+        <form className="auth-form" onSubmit={handleTwoFactorSubmit}>
+          <h2 className="auth-title">Verificação em duas etapas</h2>
+          <p style={{ fontSize: 13, color: 'var(--text-muted)', textAlign: 'center' }}>
+            Digite o código do seu app autenticador, ou um código de recuperação.
+          </p>
+          {error && <p className="form-error">{error}</p>}
+          <label className="form-label">
+            Código
+            <input
+              className="form-input"
+              type="text"
+              inputMode="text"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              required
+              autoFocus
+              autoComplete="one-time-code"
+            />
+          </label>
+          <button className="btn btn-primary" type="submit" disabled={loading}>
+            {loading ? 'Verificando…' : 'Confirmar'}
+          </button>
+          <p className="auth-switch">
+            <Link to="/login" onClick={() => setNeedsTwoFactor(false)}>← Voltar ao login</Link>
+          </p>
+        </form>
+      </AuthLayout>
+    )
   }
 
   return (

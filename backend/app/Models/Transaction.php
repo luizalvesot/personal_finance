@@ -15,7 +15,7 @@ class Transaction extends Model
     protected $fillable = [
         'user_id', 'category_id', 'account_id', 'credit_card_id',
         'type', 'amount', 'description', 'transaction_date', 'installment_group_id',
-        'recurring_transaction_id',
+        'recurring_transaction_id', 'receipt_path', 'receipt_mime', 'receipt_original_name',
     ];
 
     protected function casts(): array
