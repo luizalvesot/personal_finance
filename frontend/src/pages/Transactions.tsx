@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, type FormEvent } from 'react'
-import { Pencil, Trash2, Plus, X, ChevronDown, ChevronRight, Sparkles, SlidersHorizontal, ArrowUp, ArrowDown, ArrowUpDown, Repeat, Loader2 } from 'lucide-react'
+import { Pencil, Trash2, Plus, X, ChevronDown, ChevronRight, Sparkles, SlidersHorizontal, ArrowUp, ArrowDown, ArrowUpDown, Repeat, Loader2, Download } from 'lucide-react'
 import { getTransactions, getTransactionsPage, createTransaction, updateTransaction, deleteTransaction, suggestCategory } from '../api/transactions'
 import { getAccounts } from '../api/accounts'
 import { getCreditCards } from '../api/creditCards'
@@ -128,6 +128,14 @@ export default function Transactions() {
 
   useEffect(() => { loadMeta() }, [])
   useEffect(() => { loadTransactions() }, [filterType, filterPeriod, filterCategory, filterAccountCard, sortCol, sortDir])
+
+  function handleExportCsv() {
+    const params = buildParams()
+    delete params.sort
+    delete params.dir
+    const query = new URLSearchParams(params).toString()
+    window.location.href = `/api/transactions/export${query ? `?${query}` : ''}`
+  }
 
   function handleDescriptionChange(value: string) {
     setForm((f) => ({ ...f, description: value }))
@@ -349,6 +357,9 @@ export default function Transactions() {
             {activeFilterCount > 0 && (
               <span className="filter-badge">{activeFilterCount}</span>
             )}
+          </button>
+          <button className="btn btn-secondary" onClick={handleExportCsv}>
+            <Download size={15} /> Exportar CSV
           </button>
           <button className="btn btn-primary" onClick={openCreate}><Plus size={16} /> Nova transação</button>
         </div>

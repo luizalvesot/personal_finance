@@ -30,3 +30,6 @@ export const resetPassword = (token: string, email: string, password: string, pa
 
 export const changePassword = (current_password: string, password: string, password_confirmation: string) =>
   api.put<{ message: string }>('/user/password', { current_password, password, password_confirmation })
+
+export const resendVerificationEmail = () =>
+  api.post<{ message: string }>('/email/verification-notification')

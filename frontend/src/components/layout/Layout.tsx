@@ -1,7 +1,9 @@
-import { useState } from 'react'
-import { Outlet, useLocation } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import { Outlet, useLocation, useSearchParams, useNavigate } from 'react-router-dom'
 import Sidebar from './Sidebar'
 import Header from './Header'
+import EmailVerifyBanner from './EmailVerifyBanner'
+import { useSuccess } from '../../contexts/SuccessContext'
 
 const titles: Record<string, string> = {
   '/': 'Dashboard',
@@ -21,6 +23,9 @@ export default function Layout() {
   const title = titles[pathname] ?? 'Finanças'
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(getCollapsed)
+  const [searchParams] = useSearchParams()
+  const navigate = useNavigate()
+  const showSuccess = useSuccess()
 
   function toggleCollapse() {
     setCollapsed((v) => {
@@ -28,6 +33,16 @@ export default function Layout() {
       return !v
     })
   }
+
+  useEffect(() => {
+    const verified = searchParams.get('verified')
+    if (verified === '1') {
+      showSuccess('E-mail verificado!')
+      navigate(pathname, { replace: true })
+    } else if (verified === '0') {
+      navigate(pathname, { replace: true })
+    }
+  }, [searchParams, pathname, navigate, showSuccess])
 
   return (
     <div className="app-shell">
@@ -42,6 +57,7 @@ export default function Layout() {
       />
       <div className="main-area">
         <Header title={title} onMenuClick={() => setSidebarOpen(true)} />
+        <EmailVerifyBanner />
         <main className="page-content">
           <Outlet />
         </main>

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { Download } from 'lucide-react'
 import {
   LineChart, Line, BarChart, Bar, Sankey,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
@@ -138,6 +139,14 @@ export default function Reports() {
           <input className="form-input filter-input" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
           <span>até</span>
           <input className="form-input filter-input" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+          <button
+            className="btn btn-secondary"
+            onClick={() => {
+              window.location.href = `/api/reports/export?start_date=${startDate}&end_date=${endDate}`
+            }}
+          >
+            <Download size={15} /> Exportar PDF
+          </button>
         </div>
       </div>
 

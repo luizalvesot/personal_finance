@@ -8,6 +8,7 @@ use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +27,7 @@ class AuthController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
+        $user->sendEmailVerificationNotification();
 
         return response()->json([
             'user' => new UserResource($user->load('preference')),
@@ -62,6 +64,33 @@ class AuthController extends Controller
         return response()->json(
             new UserResource($request->user()->load('preference'))
         );
+    }
+
+    public function verifyEmail(Request $request, int $id, string $hash): RedirectResponse
+    {
+        $user = User::findOrFail($id);
+        $frontendUrl = rtrim(config('cors.allowed_origins.0', '/'), '/');
+
+        if (!hash_equals(sha1($user->getEmailForVerification()), $hash)) {
+            return redirect($frontendUrl . '/?verified=0');
+        }
+
+        if (!$user->hasVerifiedEmail()) {
+            $user->markEmailAsVerified();
+        }
+
+        return redirect($frontendUrl . '/?verified=1');
+    }
+
+    public function resendVerificationEmail(Request $request): JsonResponse
+    {
+        if ($request->user()->hasVerifiedEmail()) {
+            return response()->json(['message' => 'E-mail já verificado.']);
+        }
+
+        $request->user()->sendEmailVerificationNotification();
+
+        return response()->json(['message' => 'Link de verificação reenviado.']);
     }
 
     public function forgotPassword(Request $request): JsonResponse

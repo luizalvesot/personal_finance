@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\CardInvoicePaymentController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\TransferController;
 use App\Http\Controllers\Api\CreditCardController;
+use App\Http\Controllers\Api\ExportController;
 use App\Http\Controllers\Api\GoalController;
 use App\Http\Controllers\Api\RecurringTransactionController;
 use App\Http\Controllers\Api\ReportController;
@@ -33,6 +34,13 @@ Route::prefix('auth')->group(function () {
     });
 });
 
+Route::get('email/verify/{id}/{hash}', [AuthController::class, 'verifyEmail'])
+    ->middleware(['auth:sanctum', 'signed'])
+    ->name('verification.verify');
+
+Route::post('email/verification-notification', [AuthController::class, 'resendVerificationEmail'])
+    ->middleware(['auth:sanctum', 'throttle:6,1']);
+
 Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::get('banks', [BankController::class, 'index']);
 
@@ -45,6 +53,7 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::delete('transfers/{id}', [TransferController::class, 'destroy']);
 
     Route::get('transactions/suggest-category', [TransactionController::class, 'suggestCategory']);
+    Route::get('transactions/export', [ExportController::class, 'transactionsCsv']);
     Route::apiResource('transactions', TransactionController::class);
 
     Route::apiResource('budgets', BudgetController::class)->only(['index', 'destroy']);
@@ -80,5 +89,6 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         Route::get('patrimony-evolution',  [ReportController::class, 'patrimonyEvolution']);
         Route::get('category-comparison',  [ReportController::class, 'categoryComparison']);
         Route::get('upcoming-invoices',    [ReportController::class, 'upcomingInvoices']);
+        Route::get('export',               [ExportController::class, 'reportPdf']);
     });
 });
