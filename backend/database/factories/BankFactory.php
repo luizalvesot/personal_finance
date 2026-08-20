@@ -10,7 +10,8 @@ class BankFactory extends Factory
     {
         return [
             'name' => fake()->company(),
-            'code' => fake()->unique()->numerify('###'),
+            // 4 dígitos: nunca colide com os códigos reais de 3 dígitos do BankSeeder.
+            'code' => fake()->unique()->numerify('####'),
         ];
     }
 }
