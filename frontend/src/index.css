@@ -93,6 +93,7 @@ a:hover { text-decoration: underline }
 .user-dropdown-item:hover { background: var(--surface-2) }
 .user-dropdown-item.danger { color: var(--danger) }
 .user-dropdown-item.danger:hover { background: color-mix(in srgb, var(--danger) 8%, transparent) }
+.user-dropdown-item:disabled { opacity: .6; cursor: not-allowed }
 
 /* ── Alertas (sino) ──────────────────────────────────────────────── */
 .notif-menu { position: relative }
@@ -493,6 +494,19 @@ a:hover { text-decoration: underline }
 }
 .verify-banner-btn:hover { background: color-mix(in srgb, currentColor 12%, transparent) }
 .verify-banner-btn:disabled { opacity: .6; cursor: not-allowed }
+
+/* ── Aviso de exclusão de conta agendada ─────────────────────────── */
+.deletion-banner {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  background: var(--danger-bg); color: var(--danger-fg); border-bottom: 1px solid var(--border);
+  padding: 10px 24px; font-size: 13px;
+}
+.deletion-banner-btn {
+  margin-left: auto; background: none; border: 1px solid currentColor; color: inherit;
+  border-radius: 6px; padding: 5px 12px; font-size: 12px; font-weight: 600; cursor: pointer; flex-shrink: 0;
+}
+.deletion-banner-btn:hover { background: color-mix(in srgb, currentColor 12%, transparent) }
+.deletion-banner-btn:disabled { opacity: .6; cursor: not-allowed }
 
 /* ── Category suggestion chip ────────────────────────────────────── */
 .suggest-chip {

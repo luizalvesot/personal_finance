@@ -1,11 +1,13 @@
 import { useState, useRef, useEffect, type FormEvent } from 'react'
-import { Sun, Moon, Menu, ChevronDown, KeyRound, LogOut, X, ShieldCheck } from 'lucide-react'
+import { Sun, Moon, Menu, ChevronDown, KeyRound, LogOut, X, ShieldCheck, Download, UserX } from 'lucide-react'
 import { useTheme } from '../../hooks/useTheme'
 import { useAuthContext } from '../../contexts/AuthContext'
-import { changePassword } from '../../api/auth'
+import { useToast } from '../../contexts/ToastContext'
+import { changePassword, exportUserData } from '../../api/auth'
 import HelpModal from '../HelpModal'
 import NotificationBell from './NotificationBell'
 import TwoFactorModal from '../TwoFactorModal'
+import AccountDeletionModal from '../AccountDeletionModal'
 
 interface HeaderProps {
   title: string
@@ -15,11 +17,14 @@ interface HeaderProps {
 export default function Header({ title, onMenuClick }: HeaderProps) {
   const { theme, toggleTheme } = useTheme()
   const { user, logout } = useAuthContext()
+  const { notify } = useToast()
 
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [showModal, setShowModal] = useState(false)
   const [showHelp, setShowHelp] = useState(false)
   const [showTwoFactor, setShowTwoFactor] = useState(false)
+  const [showDeletion, setShowDeletion] = useState(false)
+  const [exporting, setExporting] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
   const [currentPassword, setCurrentPassword] = useState('')
@@ -72,6 +77,26 @@ export default function Header({ title, onMenuClick }: HeaderProps) {
     }
   }
 
+  async function handleExportData() {
+    setDropdownOpen(false)
+    setExporting(true)
+    try {
+      const { data } = await exportUserData()
+      const url = URL.createObjectURL(data)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `meus-dados-${new Date().toISOString().slice(0, 10)}.json`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      URL.revokeObjectURL(url)
+    } catch {
+      notify('Erro ao exportar os dados.', 'error')
+    } finally {
+      setExporting(false)
+    }
+  }
+
   const initials = user?.name
     ? user.name.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase()
     : '?'
@@ -112,6 +137,12 @@ export default function Header({ title, onMenuClick }: HeaderProps) {
                 <button className="user-dropdown-item" onClick={() => { setDropdownOpen(false); setShowTwoFactor(true) }}>
                   <ShieldCheck size={15} /> Autenticação de dois fatores
                 </button>
+                <button className="user-dropdown-item" onClick={handleExportData} disabled={exporting}>
+                  <Download size={15} /> {exporting ? 'Exportando…' : 'Exportar meus dados'}
+                </button>
+                <button className="user-dropdown-item danger" onClick={() => { setDropdownOpen(false); setShowDeletion(true) }}>
+                  <UserX size={15} /> Excluir minha conta
+                </button>
                 <button className="user-dropdown-item danger" onClick={logout}>
                   <LogOut size={15} /> Sair
                 </button>
@@ -123,6 +154,7 @@ export default function Header({ title, onMenuClick }: HeaderProps) {
 
       {showHelp && <HelpModal onClose={() => setShowHelp(false)} />}
       {showTwoFactor && <TwoFactorModal onClose={() => setShowTwoFactor(false)} />}
+      {showDeletion && <AccountDeletionModal onClose={() => setShowDeletion(false)} />}
 
       {showModal && (
         <div className="modal-overlay" onClick={() => setShowModal(false)}>

@@ -3,6 +3,7 @@ import { Outlet, useLocation, useSearchParams, useNavigate } from 'react-router-
 import Sidebar from './Sidebar'
 import Header from './Header'
 import EmailVerifyBanner from './EmailVerifyBanner'
+import DeletionBanner from './DeletionBanner'
 import { useSuccess } from '../../contexts/SuccessContext'
 
 const titles: Record<string, string> = {
@@ -58,6 +59,7 @@ export default function Layout() {
       <div className="main-area">
         <Header title={title} onMenuClick={() => setSidebarOpen(true)} />
         <EmailVerifyBanner />
+        <DeletionBanner />
         <main className="page-content">
           <Outlet />
         </main>

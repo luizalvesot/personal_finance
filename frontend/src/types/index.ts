@@ -16,6 +16,8 @@ export interface User {
   email_verified_at: string | null
   two_factor_enabled: boolean
   created_at: string
+  deletion_requested_at: string | null
+  deletion_scheduled_for: string | null
   preference?: {
     theme: 'light' | 'dark'
     updated_at: string

@@ -82,6 +82,9 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         Route::get('preferences', [UserPreferenceController::class, 'show']);
         Route::put('preferences', [UserPreferenceController::class, 'update']);
         Route::put('password', [UserController::class, 'changePassword']);
+        Route::post('request-deletion', [UserController::class, 'requestDeletion']);
+        Route::post('cancel-deletion', [UserController::class, 'cancelDeletion']);
+        Route::get('data-export', [UserController::class, 'exportData']);
     });
 
     Route::prefix('2fa')->group(function () {

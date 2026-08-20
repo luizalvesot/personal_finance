@@ -45,3 +45,12 @@ export const confirmTwoFactor = (code: string) =>
 
 export const disableTwoFactor = (password: string) =>
   api.post<{ message: string }>('/2fa/disable', { password })
+
+export const requestAccountDeletion = (current_password: string) =>
+  api.post<User>('/user/request-deletion', { current_password })
+
+export const cancelAccountDeletion = () =>
+  api.post<User>('/user/cancel-deletion')
+
+export const exportUserData = () =>
+  api.get<Blob>('/user/data-export', { responseType: 'blob' })
