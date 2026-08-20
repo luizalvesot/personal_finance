@@ -63,7 +63,10 @@ class UserController extends Controller
             return response()->json(['message' => 'A exclusão desta conta já está agendada.'], 422);
         }
 
-        $user->update(['deletion_requested_at' => now()]);
+        // deletion_requested_at é intencionalmente não-fillable (mesmo padrão dos campos two_factor_*),
+        // então precisa ser atribuído direto e salvo — update() com mass assignment ignora silenciosamente.
+        $user->deletion_requested_at = now();
+        $user->save();
 
         $scheduledFor = $user->deletion_requested_at
             ->copy()
@@ -86,7 +89,8 @@ class UserController extends Controller
             return response()->json(['message' => 'Não há exclusão agendada para esta conta.'], 422);
         }
 
-        $user->update(['deletion_requested_at' => null]);
+        $user->deletion_requested_at = null;
+        $user->save();
 
         return response()->json(new UserResource($user->fresh()->load('preference')));
     }
