@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -117,6 +118,24 @@ class AuthTest extends TestCase
         $this->postJson('/api/auth/logout')->assertStatus(401);
         $this->getJson('/api/accounts')->assertStatus(401);
         $this->getJson('/api/banks')->assertStatus(401);
+    }
+
+    public function test_reset_password_email_action_url_points_to_frontend(): void
+    {
+        // Regressão: ResetPassword::toMail() só chama resetUrl() (que usa createUrlUsing)
+        // quando NÃO há toMailUsing registrado — com toMailUsing customizado, o segundo
+        // parâmetro recebido é o token bruto, não a URL. Um closure que trate esse
+        // parâmetro como se já fosse a URL final gera um link quebrado tipo "http://{token}/".
+        $user = User::factory()->create();
+        $notification = new ResetPassword('um-token-de-teste');
+
+        $mail = $notification->toMail($user);
+
+        $frontend = rtrim(env('FRONTEND_URL', 'http://localhost:5173'), '/');
+        $this->assertStringStartsWith($frontend . '/reset-password?token=', $mail->actionUrl ?? '');
+        $this->assertNotEquals('um-token-de-teste', $mail->actionUrl);
+        $this->assertStringContainsString('token=um-token-de-teste', $mail->actionUrl);
+        $this->assertStringContainsString('email=' . urlencode($user->email), $mail->actionUrl);
     }
 
     public function test_password_is_never_returned(): void

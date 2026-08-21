@@ -13,14 +13,22 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // Redireciona o link de redefinição de senha para o frontend React
-        ResetPassword::createUrlUsing(function ($notifiable, string $token): string {
-            $frontend = env('FRONTEND_URL', 'http://localhost:5173');
+        // Redireciona o link de redefinição de senha para o frontend React.
+        // OBS: ao contrário de VerifyEmail, o toMail() de ResetPassword só chama
+        // resetUrl() (que usa este callback) quando NÃO há toMailUsing registrado —
+        // com toMailUsing customizado (abaixo), ele recebe o token bruto, não a URL.
+        // Por isso a mesma lógica de montagem de URL precisa ser repetida lá dentro.
+        $buildResetUrl = function ($notifiable, string $token): string {
+            $frontend = rtrim(env('FRONTEND_URL', 'http://localhost:5173'), '/');
             return $frontend . '/reset-password?token=' . $token
                 . '&email=' . urlencode($notifiable->getEmailForPasswordReset());
-        });
+        };
 
-        ResetPassword::toMailUsing(function ($notifiable, string $url) {
+        ResetPassword::createUrlUsing($buildResetUrl);
+
+        ResetPassword::toMailUsing(function ($notifiable, string $token) use ($buildResetUrl) {
+            $url = $buildResetUrl($notifiable, $token);
+
             return (new MailMessage)
                 ->subject('Redefinição de senha — ' . config('app.name'))
                 ->greeting('Olá!')
