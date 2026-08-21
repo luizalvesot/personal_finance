@@ -37,8 +37,12 @@ Route::prefix('auth')->group(function () {
     });
 });
 
+// Sem auth:sanctum de propósito: o link chega por e-mail e é comum o usuário clicar
+// sem estar com sessão ativa naquele navegador. A assinatura (middleware "signed")
+// já garante que o link é legítimo e específico deste usuário — o controller usa
+// findOrFail($id) direto, nunca o usuário autenticado.
 Route::get('email/verify/{id}/{hash}', [AuthController::class, 'verifyEmail'])
-    ->middleware(['auth:sanctum', 'signed'])
+    ->middleware(['signed', 'throttle:6,1'])
     ->name('verification.verify');
 
 Route::post('email/verification-notification', [AuthController::class, 'resendVerificationEmail'])

@@ -33,10 +33,6 @@ export default function ForgotPassword() {
         {sent ? (
           <>
             <p className="form-success">{message}</p>
-            <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 8 }}>
-              Em desenvolvimento, o link aparece nos logs do backend:<br />
-              <code style={{ fontSize: 11 }}>storage/logs/laravel.log</code>
-            </p>
             <Link to="/login" className="btn btn-primary" style={{ textAlign: 'center', marginTop: 16 }}>
               Voltar ao login
             </Link>
