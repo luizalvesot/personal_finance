@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personal Finance — entenda para onde vai o seu dinheiro</title>
+<meta name="description" content="Conteúdo sobre finanças pessoais no Brasil de hoje: juros, dívidas, mercado de trabalho e IA. E um sistema gratuito para controlar contas, cartões e categorias.">
+<link rel="canonical" href="https://personalfinance.com.br/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#0F766E">
+
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="Personal Finance">
+<meta property="og:title" content="Personal Finance — entenda para onde vai o seu dinheiro">
+<meta property="og:description" content="Juros a 14%, 82% das famílias endividadas. Conteúdo semanal e um sistema gratuito para você enxergar o próprio dinheiro.">
+<meta property="og:url" content="https://personalfinance.com.br/">
+<meta property="og:image" content="https://personalfinance.com.br/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png">
+<link rel="manifest" href="/site.webmanifest">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://personalfinance.com.br/#org",
+      "name": "Personal Finance",
+      "url": "https://personalfinance.com.br/",
+      "logo": "https://personalfinance.com.br/icon-512.png",
+      "description": "Sistema de finanças pessoais e conteúdo sobre dinheiro, trabalho e economia no Brasil."
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://personalfinance.com.br/#site",
+      "url": "https://personalfinance.com.br/",
+      "name": "Personal Finance",
+      "inLanguage": "pt-BR",
+      "publisher": { "@id": "https://personalfinance.com.br/#org" }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "Personal Finance",
+      "applicationCategory": "FinanceApplication",
+      "operatingSystem": "Web",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "BRL" }
+    }
+  ]
+}
+</script>
+
+<style>
+:root{
+  --brand:#0F766E; --brand-hover:#115E59; --brand-900:#134E4A; --mint:#5EEAD4;
+  --brand-50:#F0FDFA; --brand-100:#CCFBF1;
+  --bg:#FAFAF9; --surface:#FFFFFF; --surface-2:#F5F5F4;
+  --text:#1C1917; --muted:#57534E; --soft:#78716C;
+  --border:#E7E5E4; --border-strong:#D6D3D1;
+  --income:#15803D; --income-bg:#DCFCE7; --expense:#B91C1C; --expense-bg:#FEE2E2;
+  --invoice:#B45309; --invoice-bg:#FEF3C7;
+  --maxw:1120px; --radius:10px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Lato,system-ui,-apple-system,"Segoe UI",sans-serif;
+  color:var(--text);background:var(--bg);line-height:1.65;-webkit-font-smoothing:antialiased}
+img,svg{max-width:100%;display:block}
+a{color:var(--brand);text-decoration:none}
+a:hover{text-decoration:underline}
+h1,h2,h3{line-height:1.2;margin:0 0 .5em;font-weight:700;letter-spacing:-.02em}
+h1{font-size:clamp(2rem,5vw,3.1rem)}
+h2{font-size:clamp(1.6rem,3.4vw,2.25rem)}
+h3{font-size:1.15rem}
+p{margin:0 0 1rem}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px;border-radius:4px}
+
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:var(--radius);
+  font-weight:700;font-size:.95rem;border:1px solid transparent;cursor:pointer;transition:.15s;text-decoration:none}
+.btn-primary{background:var(--brand);color:#fff}
+.btn-primary:hover{background:var(--brand-hover);text-decoration:none}
+.btn-ghost{background:transparent;color:var(--text);border-color:var(--border-strong)}
+.btn-ghost:hover{background:var(--surface-2);text-decoration:none}
+
+header.site{position:sticky;top:0;z-index:50;background:rgba(250,250,249,.92);
+  backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
+.navbar{display:flex;align-items:center;gap:32px;height:72px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.15rem;color:var(--brand-900);letter-spacing:-.02em}
+.brand:hover{text-decoration:none}
+.brand span.light{font-weight:300;color:var(--brand)}
+nav.main{display:flex;gap:26px;margin-left:auto;font-size:.95rem}
+nav.main a{color:var(--muted);font-weight:400}
+nav.main a:hover{color:var(--brand);text-decoration:none}
+.nav-cta{display:flex;gap:10px}
+.burger{display:none;margin-left:auto;background:none;border:1px solid var(--border-strong);
+  border-radius:8px;padding:8px 10px;cursor:pointer}
+
+.hero{padding:72px 0 56px}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;background:var(--brand-100);color:var(--brand-900);
+  font-size:.8rem;font-weight:700;padding:5px 12px;border-radius:99px;margin-bottom:18px;letter-spacing:.01em}
+.hero p.lead{font-size:1.15rem;color:var(--muted);max-width:52ch}
+.microcopy{font-size:.83rem;color:var(--soft);margin-top:14px}
+
+.stats{padding:8px 0 56px}
+.stats-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.stats-head p{margin:0;color:var(--muted);font-size:.9rem}
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px}
+.stat .n{font-size:1.9rem;font-weight:700;letter-spacing:-.03em;color:var(--brand-900);line-height:1.1}
+.stat .k{font-size:.88rem;color:var(--muted);margin-top:6px}
+.stat .src{font-size:.75rem;color:var(--soft);margin-top:10px}
+.stat .src a{color:var(--soft);text-decoration:underline}
+.trend{display:inline-block;font-size:.75rem;font-weight:700;padding:2px 8px;border-radius:99px;margin-bottom:8px}
+.t-down{background:var(--income-bg);color:var(--income)}
+.t-up{background:var(--expense-bg);color:var(--expense)}
+.t-warn{background:var(--invoice-bg);color:var(--invoice)}
+
+.ad{margin:0 auto 56px;max-width:var(--maxw);padding:0 24px}
+.ad-inner{border:1px dashed var(--border-strong);border-radius:12px;background:var(--surface-2);
+  min-height:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.ad-label{font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
+.ad-hint{font-size:.8rem;color:var(--soft)}
+
+section{padding:56px 0}
+.section-head{max-width:60ch;margin-bottom:36px}
+.section-head p{color:var(--muted);font-size:1.02rem;margin:0}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:26px}
+.card .ico{width:44px;height:44px;border-radius:10px;background:var(--brand-50);
+  display:flex;align-items:center;justify-content:center;margin-bottom:16px}
+.card h3{margin-bottom:8px}
+.card p{color:var(--muted);font-size:.95rem;margin:0}
+
+.pains{background:var(--brand-900);color:#fff}
+.pains h2{color:#fff}
+.pains .section-head p{color:#A7D9D0}
+.pain-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.pain{border-top:2px solid rgba(94,234,212,.35);padding-top:20px}
+.pain h3{color:var(--mint);font-size:1.05rem}
+.pain p{color:#CFE9E4;font-size:.95rem;margin:0}
+
+.feed{display:grid;grid-template-columns:1fr 1fr 1fr;gap:22px}
+.post{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;
+  display:flex;flex-direction:column;transition:.15s}
+.post:hover{border-color:var(--border-strong);transform:translateY(-2px)}
+.post .thumb{height:150px;background:var(--brand-50)}
+.post .body{padding:20px;display:flex;flex-direction:column;flex:1}
+.tag{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--brand);margin-bottom:8px}
+.post h3{font-size:1.05rem;margin-bottom:8px}
+.post h3 a{color:var(--text)}
+.post p{font-size:.9rem;color:var(--muted);margin:0 0 16px}
+.post .meta{margin-top:auto;font-size:.8rem;color:var(--soft);display:flex;gap:10px}
+.ad-feed{grid-column:span 1;border:1px dashed var(--border-strong);border-radius:12px;background:var(--surface-2);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:300px}
+
+.news{background:linear-gradient(0deg,var(--brand-50),var(--brand-50));border-top:1px solid var(--border);
+  border-bottom:1px solid var(--border)}
+.news-box{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center}
+.news h2{margin-bottom:12px}
+.news p{color:var(--muted)}
+.news ul{margin:18px 0 0;padding:0;list-style:none;color:var(--muted);font-size:.95rem}
+.news li{display:flex;gap:10px;margin-bottom:10px}
+.news li svg{flex:none;margin-top:4px}
+.news-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:28px}
+.news-card .hint{font-size:.83rem;color:var(--soft);margin-top:14px}
+
+.faq details{border-bottom:1px solid var(--border);padding:18px 0}
+.faq summary{cursor:pointer;font-weight:700;font-size:1.02rem;list-style:none;display:flex;justify-content:space-between;gap:16px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";color:var(--brand);font-size:1.4rem;line-height:1}
+.faq details[open] summary::after{content:"–"}
+.faq p{margin:12px 0 0;color:var(--muted);font-size:.95rem;max-width:70ch}
+
+footer.site{background:var(--brand-900);color:#CFE9E4;padding:56px 0 28px;font-size:.9rem}
+.foot-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:32px}
+footer.site h4{color:#fff;font-size:.82rem;letter-spacing:.1em;text-transform:uppercase;margin:0 0 14px}
+footer.site a{color:#CFE9E4;display:block;margin-bottom:9px}
+footer.site a:hover{color:var(--mint)}
+.foot-bottom{border-top:1px solid rgba(255,255,255,.14);margin-top:40px;padding-top:20px;
+  display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:#8FBDB6;font-size:.82rem}
+
+.consent{position:fixed;left:16px;right:16px;bottom:16px;z-index:100;background:var(--surface);
+  border:1px solid var(--border-strong);border-radius:12px;padding:18px 20px;max-width:660px;margin:0 auto;
+  box-shadow:0 8px 28px rgba(0,0,0,.14);display:none;gap:16px;align-items:center;flex-wrap:wrap}
+.consent.show{display:flex}
+.consent p{margin:0;font-size:.87rem;color:var(--muted);flex:1;min-width:240px}
+.consent .btns{display:flex;gap:8px}
+.consent .btn{padding:9px 16px;font-size:.85rem}
+
+@media(max-width:900px){
+  .hero-grid,.news-box{grid-template-columns:1fr;gap:36px}
+  .stat-grid{grid-template-columns:repeat(2,1fr)}
+  .cards,.pain-grid,.feed{grid-template-columns:1fr}
+  .foot-grid{grid-template-columns:1fr 1fr}
+  nav.main,.nav-cta{display:none}
+  .burger{display:block}
+  nav.main.open{display:flex;position:absolute;top:72px;left:0;right:0;background:var(--surface);
+    flex-direction:column;padding:20px 24px;border-bottom:1px solid var(--border);gap:16px}
+}
+@media(max-width:520px){
+  .stat-grid{grid-template-columns:1fr}
+  .hero .btn,#produto .btn{width:100%;justify-content:center;margin-bottom:10px}
+}
+</style>
+</head>
+<body>
+
+<a href="#conteudo" class="sr-only">Pular para o conteúdo</a>
+
+<header class="site">
+  <div class="wrap navbar">
+    <a href="/" class="brand" aria-label="Personal Finance, página inicial">
+      <svg width="30" height="30" viewBox="0 0 512 512" aria-hidden="true">
+        <rect width="512" height="512" rx="112" fill="#0F766E"/>
+        <g transform="translate(16,2)">
+          <path d="M146,376 V150" fill="none" stroke="#fff" stroke-width="46" stroke-linecap="round"/>
+          <path d="M330.8,236.6 A82,82 0 1 1 295.5,144.5" fill="none" stroke="#fff" stroke-width="46" stroke-linecap="round"/>
+          <path d="M304.7,151.2 A82,82 0 0 1 333.2,225.4" fill="none" stroke="#5EEAD4" stroke-width="46" stroke-linecap="round"/>
+        </g>
+      </svg>
+      Personal<span class="light">&nbsp;Finance</span>
+    </a>
+    <button class="burger" aria-label="Abrir menu" aria-expanded="false" id="burger">☰</button>
+    <nav class="main" id="nav">
+      <a href="#conteudo">Conteúdo</a>
+      <a href="#produto">O sistema</a>
+      <a href="#sobre">Sobre</a>
+    </nav>
+    <div class="nav-cta">
+      <a href="/login" class="btn btn-ghost">Entrar</a>
+      <a href="/register" class="btn btn-primary">Criar conta grátis</a>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow">Atualizado em 17 de agosto de 2026</span>
+      <h1>Você sabe para onde foi o seu dinheiro no mês passado?</h1>
+      <p class="lead">Oito em cada dez famílias brasileiras têm dívida a vencer. Quase nunca por falta de
+        disciplina — quase sempre por falta de visibilidade. Aqui a gente explica o que está acontecendo
+        com juros, preços e trabalho, e te dá uma ferramenta gratuita para enxergar o próprio dinheiro.</p>
+      <p style="margin-top:26px">
+        <a href="/register" class="btn btn-primary">Criar conta grátis</a>
+        <a href="#conteudo" class="btn btn-ghost">Ler o conteúdo</a>
+      </p>
+      <p class="microcopy">Grátis, sem cartão de crédito e sem conexão com o seu banco.</p>
+    </div>
+
+    <div aria-hidden="true">
+      <svg viewBox="0 0 480 380" role="img">
+        <rect x="0" y="0" width="480" height="380" rx="16" fill="#FFFFFF" stroke="#E7E5E4"/>
+        <rect x="0" y="0" width="76" height="380" rx="16" fill="#134E4A"/>
+        <rect x="60" y="0" width="16" height="380" fill="#134E4A"/>
+        <circle cx="38" cy="42" r="12" fill="#5EEAD4"/>
+        <rect x="24" y="86" width="28" height="6" rx="3" fill="#4B8B83"/>
+        <rect x="24" y="112" width="28" height="6" rx="3" fill="#4B8B83"/>
+        <rect x="24" y="138" width="28" height="6" rx="3" fill="#5EEAD4"/>
+        <rect x="24" y="164" width="28" height="6" rx="3" fill="#4B8B83"/>
+
+        <rect x="104" y="32" width="120" height="9" rx="4" fill="#D6D3D1"/>
+        <rect x="104" y="62" width="164" height="17" rx="6" fill="#1C1917"/>
+
+        <rect x="104" y="106" width="112" height="72" rx="10" fill="#F0FDFA"/>
+        <rect x="118" y="122" width="46" height="6" rx="3" fill="#7FB5AD"/>
+        <rect x="118" y="140" width="66" height="12" rx="4" fill="#0F766E"/>
+        <rect x="118" y="160" width="34" height="5" rx="2" fill="#A8A29E"/>
+
+        <rect x="228" y="106" width="112" height="72" rx="10" fill="#DCFCE7"/>
+        <rect x="242" y="122" width="46" height="6" rx="3" fill="#6BA97F"/>
+        <rect x="242" y="140" width="58" height="12" rx="4" fill="#15803D"/>
+        <rect x="242" y="160" width="34" height="5" rx="2" fill="#A8A29E"/>
+
+        <rect x="352" y="106" width="112" height="72" rx="10" fill="#FEE2E2"/>
+        <rect x="366" y="122" width="46" height="6" rx="3" fill="#C58585"/>
+        <rect x="366" y="140" width="52" height="12" rx="4" fill="#B91C1C"/>
+        <rect x="366" y="160" width="34" height="5" rx="2" fill="#A8A29E"/>
+
+        <rect x="104" y="200" width="360" height="148" rx="10" fill="#FAFAF9" stroke="#E7E5E4"/>
+        <rect x="126" y="300" width="26" height="30" rx="5" fill="#CCFBF1"/>
+        <rect x="168" y="278" width="26" height="52" rx="5" fill="#CCFBF1"/>
+        <rect x="210" y="256" width="26" height="74" rx="5" fill="#5EEAD4"/>
+        <rect x="252" y="288" width="26" height="42" rx="5" fill="#CCFBF1"/>
+        <rect x="294" y="240" width="26" height="90" rx="5" fill="#0F766E"/>
+        <rect x="336" y="268" width="26" height="62" rx="5" fill="#CCFBF1"/>
+        <rect x="378" y="286" width="26" height="44" rx="5" fill="#CCFBF1"/>
+        <rect x="126" y="222" width="88" height="7" rx="3" fill="#D6D3D1"/>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section class="stats" aria-labelledby="stats-title">
+  <div class="wrap">
+    <div class="stats-head">
+      <h2 id="stats-title" style="margin:0">O cenário de agosto de 2026</h2>
+      <p>Os números que explicam por que sobrar dinheiro ficou mais difícil</p>
+    </div>
+    <div class="stat-grid">
+      <div class="stat">
+        <span class="trend t-down">4º corte seguido</span>
+        <div class="n">14,00%</div>
+        <div class="k">Selic ao ano, após o corte de 0,25 p.p. do Copom em 5 de agosto</div>
+        <div class="src">Fonte: <a href="https://www.remessaonline.com.br/blog/reuniao-copom-agosto-2026/">Copom / Banco Central</a></div>
+      </div>
+      <div class="stat">
+        <span class="trend t-up">Recorde histórico</span>
+        <div class="n">82%</div>
+        <div class="k">das famílias brasileiras têm dívida a vencer; 29,9% estão inadimplentes</div>
+        <div class="src">Fonte: <a href="https://agenciabrasil.ebc.com.br/economia/noticia/2026-08/cnc-endividamento-das-familias-sobe-para-82-mas-inadimplencia-cai">Peic / CNC</a></div>
+      </div>
+      <div class="stat">
+        <span class="trend t-down">Menor da série</span>
+        <div class="n">5,4%</div>
+        <div class="k">de desemprego no 2º trimestre, com renda média de R$ 3.738</div>
+        <div class="src">Fonte: <a href="https://www.ibge.gov.br/estatisticas/sociais/trabalho/9173-pesquisa-nacional-por-amostra-de-domicilios-continua-trimestral.html">PNAD Contínua / IBGE</a></div>
+      </div>
+      <div class="stat">
+        <span class="trend t-warn">Atenção</span>
+        <div class="n">428%</div>
+        <div class="k">ao ano é o juro médio do rotativo do cartão — a dívida mais cara do país</div>
+        <div class="src">Fonte: <a href="https://www.cnnbrasil.com.br/economia/macroeconomia/juros-do-rotativo-do-cartao-cai-a-4283-em-marco-uso-da-modalidade-sobe/">Banco Central</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="ad" aria-label="Publicidade">
+  <div class="ad-inner">
+    <span class="ad-label">Publicidade</span>
+    <span class="ad-hint">Bloco responsivo 970×90 / 320×100 — cole aqui a tag do AdSense</span>
+  </div>
+</div>
+
+<section class="pains" aria-labelledby="pains-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="pains-title">Não é preguiça. É que ninguém consegue somar de cabeça.</h2>
+      <p>As três armadilhas que fazem qualquer planilha morrer no terceiro mês.</p>
+    </div>
+    <div class="pain-grid">
+      <div class="pain">
+        <h3>O cartão engana o saldo</h3>
+        <p>Você gasta hoje e paga daqui a 40 dias. A conta parece saudável até a fatura chegar com
+          compras de dois meses diferentes misturadas na mesma linha.</p>
+      </div>
+      <div class="pain">
+        <h3>O gasto invisível</h3>
+        <p>Assinaturas, taxas, delivery de R$ 32. Isoladamente nenhum importa. Somados, são
+          frequentemente a diferença entre fechar o mês no azul ou no rotativo.</p>
+      </div>
+      <div class="pain">
+        <h3>O esforço não se sustenta</h3>
+        <p>Anotar todo gasto à mão funciona por três semanas. Depois a planilha fica desatualizada
+          e, sem confiança no número, você para de olhar.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="produto" aria-labelledby="prod-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="prod-title">O que o Personal Finance faz</h2>
+      <p>Um sistema simples, gratuito, feito para responder três perguntas: quanto eu tenho,
+        quanto eu devo e para onde o dinheiro está indo.</p>
+    </div>
+    <div class="cards">
+      <div class="card">
+        <div class="ico" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="2" stroke-linecap="round">
+            <path d="M3 7h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7V6a2 2 0 0 1 2-2h11"/><circle cx="16" cy="13" r="1.4"/>
+          </svg>
+        </div>
+        <h3>Saldo que é calculado, não digitado</h3>
+        <p>O saldo de cada conta vem das transações, nunca de um campo que você atualiza na mão.
+          Se o número está errado, é porque falta um lançamento — e dá para achar qual.</p>
+      </div>
+      <div class="card">
+        <div class="ico" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="2" stroke-linecap="round">
+            <rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/>
+          </svg>
+        </div>
+        <h3>Cartão separado da conta</h3>
+        <p>Compra no crédito entra na fatura, não no seu saldo de hoje. Cada cartão tem dia de
+          fechamento e vencimento, então você vê a fatura aberta antes de ela virar surpresa.</p>
+      </div>
+      <div class="card">
+        <div class="ico" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="2" stroke-linecap="round">
+            <path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/>
+          </svg>
+        </div>
+        <h3>Relatórios que respondem algo</h3>
+        <p>Gasto por categoria, receita contra despesa no período, saldo por conta e evolução da
+          fatura. Sem gráfico bonito que não muda nenhuma decisão sua.</p>
+      </div>
+    </div>
+    <p style="margin-top:32px">
+      <a href="/register" class="btn btn-primary">Criar conta grátis</a>
+      <a href="#conteudo" class="btn btn-ghost">Ver o conteúdo primeiro</a>
+    </p>
+  </div>
+</section>
+
+<section id="conteudo" style="background:var(--surface-2);border-top:1px solid var(--border);border-bottom:1px solid var(--border)">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Dinheiro, trabalho e o mundo lá fora</h2>
+      <p>Toda semana, o que aconteceu na economia traduzido para o efeito prático na sua conta.</p>
+    </div>
+    <div class="feed">
+
+      <article class="post">
+        <div class="thumb">
+          <svg viewBox="0 0 320 150" aria-hidden="true">
+            <rect width="320" height="150" fill="#F0FDFA"/>
+            <path d="M20 118 L75 96 L130 104 L185 70 L240 78 L300 40" fill="none" stroke="#0F766E" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="300" cy="40" r="9" fill="#5EEAD4"/>
+            <rect x="20" y="128" width="280" height="3" rx="1.5" fill="#CCFBF1"/>
+          </svg>
+        </div>
+        <div class="body">
+          <span class="tag">Juros</span>
+          <h3><a href="#">Selic a 14%: o que muda de verdade na sua dívida e na sua reserva</a></h3>
+          <p>O quarto corte seguido do Copom soa como alívio, mas o efeito na parcela do financiamento
+            e no rendimento da reserva chega em velocidades bem diferentes.</p>
+          <div class="meta"><span>17 ago 2026</span><span>·</span><span>6 min de leitura</span></div>
+        </div>
+      </article>
+
+      <article class="post">
+        <div class="thumb">
+          <svg viewBox="0 0 320 150" aria-hidden="true">
+            <rect width="320" height="150" fill="#FEF3C7"/>
+            <circle cx="160" cy="75" r="52" fill="none" stroke="#B45309" stroke-width="18"/>
+            <path d="M160 23 A52 52 0 0 1 209 58" fill="none" stroke="#FDE68A" stroke-width="18" stroke-linecap="round"/>
+            <rect x="152" y="60" width="16" height="30" rx="3" fill="#B45309"/>
+          </svg>
+        </div>
+        <div class="body">
+          <span class="tag">Dívidas</span>
+          <h3><a href="#">82% das famílias devem — e o rotativo a 428% ao ano explica boa parte</a></h3>
+          <p>O endividamento bateu recorde de novo. Como sair da dívida mais cara do Brasil antes que
+            ela dobre, com a ordem de prioridade que realmente funciona.</p>
+          <div class="meta"><span>14 ago 2026</span><span>·</span><span>9 min de leitura</span></div>
+        </div>
+      </article>
+
+      <article class="post">
+        <div class="thumb">
+          <svg viewBox="0 0 320 150" aria-hidden="true">
+            <rect width="320" height="150" fill="#134E4A"/>
+            <rect x="40" y="96" width="34" height="30" rx="4" fill="#2A7A70"/>
+            <rect x="90" y="76" width="34" height="50" rx="4" fill="#2A7A70"/>
+            <rect x="140" y="58" width="34" height="68" rx="4" fill="#5EEAD4"/>
+            <rect x="190" y="40" width="34" height="86" rx="4" fill="#5EEAD4"/>
+            <rect x="240" y="24" width="34" height="102" rx="4" fill="#CCFBF1"/>
+          </svg>
+        </div>
+        <div class="body">
+          <span class="tag">Trabalho e IA</span>
+          <h3><a href="#">Vagas que pedem IA quase triplicaram: como isso mexe no seu salário</a></h3>
+          <p>De 63,3 mil para 182,3 mil anúncios em um ano, segundo a PwC. O que fazer com essa
+            informação sem cair na ansiedade de recomeçar do zero.</p>
+          <div class="meta"><span>11 ago 2026</span><span>·</span><span>7 min de leitura</span></div>
+        </div>
+      </article>
+
+      <article class="post">
+        <div class="thumb">
+          <svg viewBox="0 0 320 150" aria-hidden="true">
+            <rect width="320" height="150" fill="#DCFCE7"/>
+            <rect x="60" y="46" width="200" height="58" rx="10" fill="#FFFFFF" stroke="#15803D" stroke-width="4"/>
+            <rect x="78" y="64" width="80" height="8" rx="4" fill="#86C79A"/>
+            <rect x="78" y="82" width="48" height="8" rx="4" fill="#15803D"/>
+            <circle cx="228" cy="75" r="14" fill="#15803D"/>
+          </svg>
+        </div>
+        <div class="body">
+          <span class="tag">Custo de vida</span>
+          <h3><a href="#">IPCA a 4,44%: por que o mercado desacelera e o seu mês não</a></h3>
+          <p>A inflação de julho foi de 0,07%, mas moradia subiu quase 1%. A média nacional raramente
+            é a média da sua casa — e dá para medir a sua.</p>
+          <div class="meta"><span>8 ago 2026</span><span>·</span><span>5 min de leitura</span></div>
+        </div>
+      </article>
+
+      <div class="ad-feed" aria-label="Publicidade">
+        <span class="ad-label">Publicidade</span>
+        <span class="ad-hint">In-feed 300×250</span>
+      </div>
+
+      <article class="post">
+        <div class="thumb">
+          <svg viewBox="0 0 320 150" aria-hidden="true">
+            <rect width="320" height="150" fill="#F0FDFA"/>
+            <circle cx="118" cy="75" r="44" fill="#0F766E"/>
+            <path d="M118 31 A44 44 0 0 1 158 58 L118 75 Z" fill="#5EEAD4"/>
+            <path d="M118 75 L162 75 A44 44 0 0 1 118 119 Z" fill="#CCFBF1"/>
+            <rect x="192" y="52" width="90" height="9" rx="4" fill="#0F766E"/>
+            <rect x="192" y="72" width="66" height="9" rx="4" fill="#5EEAD4"/>
+            <rect x="192" y="92" width="44" height="9" rx="4" fill="#CCFBF1"/>
+          </svg>
+        </div>
+        <div class="body">
+          <span class="tag">Método</span>
+          <h3><a href="#">Categorias que funcionam: menos de 12, e nenhuma chamada "outros"</a></h3>
+          <p>A categoria "outros" é onde o orçamento vai morrer. Um jeito prático de nomear gastos
+            para que o relatório do fim do mês diga alguma coisa.</p>
+          <div class="meta"><span>4 ago 2026</span><span>·</span><span>6 min de leitura</span></div>
+        </div>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<section class="news" id="comecar" aria-labelledby="news-title">
+  <div class="wrap news-box">
+    <div>
+      <h2 id="news-title">Comece pelo próximo mês</h2>
+      <p>Não precisa reconstruir o passado. Cadastre suas contas e cartões, lance o que gastar a
+        partir de hoje e em trinta dias você terá o primeiro relatório que diz alguma coisa.</p>
+      <ul>
+        <li>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>
+          Cadastro em menos de dois minutos
+        </li>
+        <li>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>
+          Nenhuma senha de banco, nenhuma sincronização automática
+        </li>
+        <li>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="3" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>
+          Seus dados são seus: exporte ou apague quando quiser
+        </li>
+      </ul>
+    </div>
+    <div class="news-card">
+      <h3 style="margin-bottom:6px">Personal Finance</h3>
+      <p style="color:var(--muted);font-size:.93rem;margin-bottom:20px">Contas, cartões, categorias
+        e relatórios. Gratuito, sem plano pago escondido.</p>
+      <a href="/register" class="btn btn-primary" style="width:100%;justify-content:center">Criar conta grátis</a>
+      <p class="hint">Já tem conta? <a href="/login">Entrar</a></p>
+    </div>
+  </div>
+</section>
+
+<section id="sobre" aria-labelledby="sobre-title">
+  <div class="wrap" style="display:grid;grid-template-columns:1fr 1fr;gap:56px">
+    <div>
+      <h2 id="sobre-title">Sobre o projeto</h2>
+      <p style="color:var(--muted)">O Personal Finance nasceu de um problema doméstico: saber, no dia 20,
+        quanto realmente ainda dá para gastar. Não existe consultoria, não existe venda de curso e não
+        existe indicação de investimento. Existe um sistema gratuito e um conteúdo semanal que tenta
+        explicar economia sem assumir que você já entende de economia.</p>
+      <p style="color:var(--muted)">O site se mantém com publicidade. Os anúncios são identificados como
+        tais e nunca se misturam ao conteúdo editorial.</p>
+    </div>
+    <div class="faq">
+      <h2 class="sr-only">Perguntas frequentes</h2>
+      <details open>
+        <summary>O sistema é gratuito mesmo?</summary>
+        <p>Sim. Cadastro de contas, cartões, categorias, transações e todos os relatórios são gratuitos.</p>
+      </details>
+      <details>
+        <summary>Vocês se conectam ao meu banco?</summary>
+        <p>Não. O lançamento é manual e nenhuma credencial bancária é pedida em momento algum. Isso é
+          uma decisão de projeto: menos dado sensível guardado, menos risco para você.</p>
+      </details>
+      <details>
+        <summary>Vocês recomendam investimentos?</summary>
+        <p>Não. O conteúdo é educativo e não constitui recomendação de investimento. Para decisões de
+          aplicação, procure um profissional certificado.</p>
+      </details>
+      <details>
+        <summary>Posso apagar minha conta e meus dados?</summary>
+        <p>Sim, a qualquer momento e sem precisar falar com ninguém. A exclusão remove também o
+          histórico de transações, sem cópia retida.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <div style="display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;font-size:1.1rem;margin-bottom:12px">
+          <svg width="26" height="26" viewBox="0 0 512 512" aria-hidden="true">
+            <g transform="translate(16,2)">
+              <path d="M146,376 V150" fill="none" stroke="#5EEAD4" stroke-width="46" stroke-linecap="round"/>
+              <path d="M330.8,236.6 A82,82 0 1 1 295.5,144.5" fill="none" stroke="#5EEAD4" stroke-width="46" stroke-linecap="round"/>
+              <path d="M304.7,151.2 A82,82 0 0 1 333.2,225.4" fill="none" stroke="#FFFFFF" stroke-width="46" stroke-linecap="round"/>
+            </g>
+          </svg>
+          Personal Finance
+        </div>
+        <p style="max-width:34ch;color:#A7D9D0;font-size:.87rem">Conteúdo sobre dinheiro no Brasil real,
+          e um sistema gratuito para controlar o seu.</p>
+      </div>
+      <div>
+        <h4>Conteúdo</h4>
+        <a href="#">Juros</a><a href="#">Dívidas</a><a href="#">Trabalho e IA</a><a href="#">Custo de vida</a>
+      </div>
+      <div>
+        <h4>Produto</h4>
+        <a href="/register">Criar conta</a><a href="/login">Entrar</a><a href="#produto">Recursos</a>
+      </div>
+      <div>
+        <h4>Institucional</h4>
+        <a href="#sobre">Sobre</a><a href="/privacidade">Privacidade</a><a href="/termos">Termos de uso</a><a href="mailto:contato@personalfinance.com.br">Contato</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© <span id="year">2026</span> Personal Finance. Conteúdo educativo, não é recomendação de investimento.</span>
+      <span>Feito no Brasil</span>
+    </div>
+  </div>
+</footer>
+
+<div class="consent" id="consent" role="dialog" aria-live="polite" aria-label="Preferências de cookies">
+  <p>Usamos cookies para medir audiência e exibir anúncios. Você escolhe.</p>
+  <div class="btns">
+    <button class="btn btn-ghost" id="deny">Só o essencial</button>
+    <button class="btn btn-primary" id="allow">Aceitar</button>
+  </div>
+</div>
+
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('consent','default',{
+  ad_storage:'denied', ad_user_data:'denied', ad_personalization:'denied',
+  analytics_storage:'denied', wait_for_update: 500
+});
+
+var store = {
+  get: function(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+  set: function(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
+};
+
+function loadTags(){
+  if (window.__tagsLoaded) return;
+  window.__tagsLoaded = true;
+  // GA4 — troque G-XXXXXXX pelo seu ID
+  // var s = document.createElement('script');
+  // s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=G-XXXXXXX';
+  // document.head.appendChild(s);
+  // gtag('js', new Date()); gtag('config', 'G-XXXXXXX');
+
+  // AdSense — troque ca-pub-XXXXXXXX pelo seu publisher ID
+  // var a = document.createElement('script');
+  // a.async = true; a.crossOrigin = 'anonymous';
+  // a.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXX';
+  // document.head.appendChild(a);
+}
+
+var consent = document.getElementById('consent');
+var saved = store.get('pf-consent');
+if (saved === 'granted') {
+  gtag('consent','update',{ad_storage:'granted',ad_user_data:'granted',ad_personalization:'granted',analytics_storage:'granted'});
+  loadTags();
+} else if (saved !== 'denied') {
+  consent.classList.add('show');
+}
+document.getElementById('allow').addEventListener('click', function(){
+  store.set('pf-consent','granted');
+  gtag('consent','update',{ad_storage:'granted',ad_user_data:'granted',ad_personalization:'granted',analytics_storage:'granted'});
+  loadTags();
+  consent.classList.remove('show');
+});
+document.getElementById('deny').addEventListener('click', function(){
+  store.set('pf-consent','denied');
+  consent.classList.remove('show');
+});
+
+Array.prototype.forEach.call(document.querySelectorAll('a[href="/register"]'), function(el, i){
+  el.addEventListener('click', function(){
+    if (window.gtag) gtag('event','signup_click',{ location: el.closest('section, header') ?
+      (el.closest('section, header').id || el.closest('section, header').tagName.toLowerCase()) : 'outro' });
+  });
+});
+
+var burger = document.getElementById('burger');
+burger.addEventListener('click', function(){
+  var nav = document.getElementById('nav');
+  var open = nav.classList.toggle('open');
+  burger.setAttribute('aria-expanded', open ? 'true' : 'false');
+});
+
+document.getElementById('year').textContent = new Date().getFullYear();
+</script>
+</body>
+</html>

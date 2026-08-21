@@ -23,7 +23,7 @@ export default function Register() {
     setLoading(true)
     try {
       await register(name, email, password, confirmation)
-      navigate('/')
+      navigate('/dashboard')
     } catch (err: unknown) {
       const data = (err as { response?: { data?: { errors?: Record<string, string[]>; message?: string } } })
         ?.response?.data

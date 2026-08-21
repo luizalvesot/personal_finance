@@ -18,7 +18,7 @@ import lockupOnDark from '../../assets/logo/lockup-on-dark.svg'
 import iconMonoDark from '../../assets/logo/icon-mono-dark.svg'
 
 const nav = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/transactions', label: 'Transações', icon: ArrowLeftRight },
   { to: '/accounts', label: 'Contas', icon: Landmark },
   { to: '/credit-cards', label: 'Cartões', icon: CreditCard },
@@ -48,7 +48,7 @@ export default function Sidebar({ open, onClose, collapsed, onToggleCollapse }: 
   return (
     <aside className={cls}>
       <div className="sidebar-top">
-        <Link to="/" className="sidebar-brand" onClick={onClose}>
+        <Link to="/dashboard" className="sidebar-brand" onClick={onClose}>
           {collapsed ? (
             <img src={iconMonoDark} alt="Personal Finance" style={{ height: 34, width: 'auto' }} />
           ) : (
@@ -71,7 +71,7 @@ export default function Sidebar({ open, onClose, collapsed, onToggleCollapse }: 
           <NavLink
             key={to}
             to={to}
-            end={to === '/'}
+            end={to === '/dashboard'}
             className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}
             onClick={onClose}
             title={collapsed ? label : undefined}

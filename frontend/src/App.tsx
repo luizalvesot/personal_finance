@@ -30,7 +30,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
 function GuestOnly({ children }: { children: ReactNode }) {
   const { user, loading } = useAuthContext()
   if (loading) return null
-  if (user) return <Navigate to="/" replace />
+  if (user) return <Navigate to="/dashboard" replace />
   return <>{children}</>
 }
 
@@ -42,7 +42,7 @@ function AppRoutes() {
       <Route path="/forgot-password" element={<GuestOnly><ForgotPassword /></GuestOnly>} />
       <Route path="/reset-password" element={<GuestOnly><ResetPassword /></GuestOnly>} />
       <Route element={<RequireAuth><ThemeProvider><ToastProvider><ConfirmProvider><SuccessProvider><Layout /></SuccessProvider></ConfirmProvider></ToastProvider></ThemeProvider></RequireAuth>}>
-        <Route index element={<Dashboard />} />
+        <Route path="dashboard" element={<Dashboard />} />
         <Route path="transactions" element={<Transactions />} />
         <Route path="accounts" element={<Accounts />} />
         <Route path="credit-cards" element={<CreditCards />} />
@@ -52,7 +52,7 @@ function AppRoutes() {
         <Route path="goals" element={<Goals />} />
         <Route path="recurring" element={<Recurring />} />
       </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
   )
 }

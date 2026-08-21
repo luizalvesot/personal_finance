@@ -25,7 +25,7 @@ export default function Login() {
       if (twoFactorRequired) {
         setNeedsTwoFactor(true)
       } else {
-        navigate('/')
+        navigate('/dashboard')
       }
     } catch (err: unknown) {
       const msg =
@@ -43,7 +43,7 @@ export default function Login() {
     setLoading(true)
     try {
       await completeTwoFactorChallenge(code)
-      navigate('/')
+      navigate('/dashboard')
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??

@@ -7,7 +7,7 @@ import DeletionBanner from './DeletionBanner'
 import { useSuccess } from '../../contexts/SuccessContext'
 
 const titles: Record<string, string> = {
-  '/': 'Dashboard',
+  '/dashboard': 'Dashboard',
   '/transactions': 'Transações',
   '/accounts': 'Contas',
   '/credit-cards': 'Cartões de Crédito',
