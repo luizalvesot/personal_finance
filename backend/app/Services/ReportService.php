@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\DB;
 
 class ReportService
 {
+    private const OVERDUE_LOOKBACK_MONTHS = 12;
+
     public function expensesByCategory(int $userId, string $startDate, string $endDate): Collection
     {
         return DB::table('transactions as t')
@@ -264,13 +266,25 @@ class ReportService
         $upcoming = collect();
 
         foreach ($cards as $card) {
-            // Check previous, current, and next month's due dates so past-due
-            // invoices within the lookback window are always evaluated.
-            $candidates = [
-                Carbon::createFromDate($today->year, $today->month, 1)->subMonthNoOverflow(),
-                Carbon::createFromDate($today->year, $today->month, 1),
-                Carbon::createFromDate($today->year, $today->month, 1)->addMonthNoOverflow(),
-            ];
+            $payments = DB::table('card_invoice_payments')
+                ->where('user_id', $userId)
+                ->where('credit_card_id', $card->id)
+                ->get()
+                ->keyBy('invoice_month');
+
+            // Overdue invoices older than the 15-day window only count as forgotten
+            // when they come after the card's latest paid invoice — older unpaid
+            // months are treated as history that was never tracked here.
+            $lastPaidMonth = $payments->keys()->max();
+
+            // Check due dates from OVERDUE_LOOKBACK_MONTHS ago up to next month, so
+            // forgotten past-due invoices keep showing until they are paid.
+            $firstMonth = Carbon::createFromDate($today->year, $today->month, 1)
+                ->subMonthsNoOverflow(self::OVERDUE_LOOKBACK_MONTHS);
+            $candidates = [];
+            for ($i = 0; $i <= self::OVERDUE_LOOKBACK_MONTHS + 1; $i++) {
+                $candidates[] = $firstMonth->copy()->addMonthsNoOverflow($i);
+            }
 
             foreach ($candidates as $monthStart) {
                 $dueDay  = min($card->due_day, $monthStart->daysInMonth);
@@ -279,7 +293,8 @@ class ReportService
                 $daysUntilDue = (int) $today->diffInDays($dueDate, false);
 
                 // Window: up to 20 days in the future, up to 15 days in the past
-                if ($daysUntilDue > 20 || $daysUntilDue < -15) {
+                // (older overdue invoices are handled below)
+                if ($daysUntilDue > 20) {
                     continue;
                 }
 
@@ -291,6 +306,16 @@ class ReportService
                     : Carbon::createFromDate($dueDate->year, $dueDate->month, 1)
                         ->subMonthNoOverflow()
                         ->format('Y-m');
+
+                $payment = $payments->get($invoiceMonth);
+
+                $isForgottenOverdue = $payment === null
+                    && $lastPaidMonth !== null
+                    && $invoiceMonth > $lastPaidMonth;
+
+                if ($daysUntilDue < -15 && !$isForgottenOverdue) {
+                    continue;
+                }
 
                 $total = DB::table('transactions as t')
                     ->join('credit_cards as cc', 't.credit_card_id', '=', 'cc.id')
@@ -307,11 +332,10 @@ class ReportService
                     )
                     ->sum('t.amount');
 
-                $payment = DB::table('card_invoice_payments')
-                    ->where('user_id', $userId)
-                    ->where('credit_card_id', $card->id)
-                    ->where('invoice_month', $invoiceMonth)
-                    ->first();
+                // A forgotten overdue invoice with nothing on it has nothing to pay
+                if ($daysUntilDue < -15 && (float) $total <= 0) {
+                    continue;
+                }
 
                 $upcoming->push((object) [
                     'id'             => $card->id,

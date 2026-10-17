@@ -4,6 +4,7 @@ namespace Tests\Unit;
 
 use App\Models\Account;
 use App\Models\Bank;
+use App\Models\CardInvoicePayment;
 use App\Models\Category;
 use App\Models\CreditCard;
 use App\Models\Transaction;
@@ -166,5 +167,86 @@ class ReportServiceTest extends TestCase
         $result = $this->service->expensesByCategory($this->user->id, '2026-06-01', '2026-06-30');
 
         $this->assertCount(0, $result);
+    }
+
+    private function cardWithInvoiceHistory(): CreditCard
+    {
+        // Fecha dia 16, vence dia 24: fatura 2026-08 vence 24/08, 2026-09 vence 24/09
+        $card = CreditCard::factory()->create([
+            'user_id' => $this->user->id, 'bank_id' => $this->bank->id,
+            'closing_day' => 16, 'due_day' => 24,
+        ]);
+
+        foreach (['2026-07-10', '2026-08-10', '2026-09-10'] as $date) {
+            Transaction::factory()->create([
+                'user_id'          => $this->user->id,
+                'category_id'      => $this->expenseCategory->id,
+                'account_id'       => null,
+                'credit_card_id'   => $card->id,
+                'type'             => 'expense',
+                'amount'           => 300.00,
+                'transaction_date' => $date,
+            ]);
+        }
+
+        return $card;
+    }
+
+    private function payInvoice(CreditCard $card, string $month, string $paidAt): void
+    {
+        CardInvoicePayment::create([
+            'user_id'        => $this->user->id,
+            'credit_card_id' => $card->id,
+            'account_id'     => $this->account->id,
+            'invoice_month'  => $month,
+            'amount'         => 300.00,
+            'paid_at'        => $paidAt,
+        ]);
+    }
+
+    public function test_upcoming_invoices_keeps_forgotten_overdue_invoice_until_paid(): void
+    {
+        $this->travelTo('2026-10-16');
+        $card = $this->cardWithInvoiceHistory();
+        $this->payInvoice($card, '2026-07', '2026-07-24');
+        $this->payInvoice($card, '2026-08', '2026-08-24');
+
+        $result = $this->service->upcomingInvoices($this->user->id);
+        $september = $result->firstWhere('invoice_month', '2026-09');
+
+        $this->assertNotNull($september);
+        $this->assertFalse($september->paid);
+        $this->assertSame(-22, $september->days_until_due);
+        $this->assertEquals(300.00, $september->invoice_total);
+        // Já pagas e fora da janela de 15 dias continuam sumindo
+        $this->assertNull($result->firstWhere('invoice_month', '2026-08'));
+
+        $this->payInvoice($card, '2026-09', '2026-09-24');
+
+        $result = $this->service->upcomingInvoices($this->user->id);
+        $this->assertNull($result->firstWhere('invoice_month', '2026-09'));
+    }
+
+    public function test_upcoming_invoices_ignores_unpaid_invoices_older_than_last_payment(): void
+    {
+        $this->travelTo('2026-10-16');
+        $card = $this->cardWithInvoiceHistory();
+        // 2026-07 nunca foi marcada, mas 2026-08 sim: 2026-07 é histórico, não esquecimento
+        $this->payInvoice($card, '2026-08', '2026-08-24');
+
+        $result = $this->service->upcomingInvoices($this->user->id);
+
+        $this->assertNull($result->firstWhere('invoice_month', '2026-07'));
+        $this->assertNotNull($result->firstWhere('invoice_month', '2026-09'));
+    }
+
+    public function test_upcoming_invoices_without_any_payment_keeps_15_day_window(): void
+    {
+        $this->travelTo('2026-10-16');
+        $this->cardWithInvoiceHistory();
+
+        $months = $this->service->upcomingInvoices($this->user->id)->pluck('invoice_month')->all();
+
+        $this->assertSame(['2026-10'], $months);
     }
 }

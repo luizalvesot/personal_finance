@@ -328,7 +328,7 @@ export default function Dashboard() {
   const savingsColor = savingsRate === null ? 'var(--text-muted)' : savingsRate >= 20 ? 'var(--success)' : savingsRate >= 0 ? 'var(--invoice)' : 'var(--danger)'
 
   // Faturas vencidas e já pagas somem da lista após o vencimento; em aberto continuam
-  // visíveis durante toda a janela de 15 dias pós-vencimento retornada pela API.
+  // visíveis até serem pagas (a API mantém vencidas não pagas além da janela de 15 dias).
   const visibleUpcoming = upcoming.filter((inv) => !(inv.days_until_due < 0 && inv.paid))
   const unpaidUpcoming = visibleUpcoming.filter((inv) => !inv.paid)
   const shownUpcoming = visibleUpcoming.filter((inv) => !minimizedCardIds.has(inv.id))
@@ -612,7 +612,9 @@ export default function Dashboard() {
                           <div className="upcoming-name">{inv.name}</div>
                           <div className="upcoming-date">
                             {inv.paid ? 'Paga — ' : ''}Vence {formatDate(inv.due_date)}
-                            {!inv.paid && (inv.days_until_due === 0 ? ' — hoje' : inv.days_until_due === 1 ? ' — amanhã' : ` — em ${inv.days_until_due} dias`)}
+                            {!inv.paid && (inv.days_until_due < 0
+                              ? ` — venceu há ${Math.abs(inv.days_until_due)} dia${inv.days_until_due === -1 ? '' : 's'}`
+                              : inv.days_until_due === 0 ? ' — hoje' : inv.days_until_due === 1 ? ' — amanhã' : ` — em ${inv.days_until_due} dias`)}
                           </div>
                         </div>
                       </div>

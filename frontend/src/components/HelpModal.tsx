@@ -42,7 +42,7 @@ const TOPICS: Topic[] = [
     title: 'Próximos vencimentos',
     keywords: 'fatura vencimento pagar cartão prazo',
     body: [
-      'Lista os cartões com fatura vencendo nos próximos **7 dias** ou vencida nos últimos **15 dias**.',
+      'Lista os cartões com fatura vencendo nos próximos **20 dias** ou vencida nos últimos **15 dias**. Faturas vencidas que ficaram sem pagamento registrado continuam aparecendo até você clicar em **Pagar**.',
       'Faturas em vermelho estão urgentes (≤ 2 dias); faturas em verde já foram pagas.',
       'Clique em **Pagar** para registrar o pagamento: informe o valor e a conta debitada. O saldo da conta será descontado automaticamente.',
       'O botão **X** ao lado do valor pago desfaz o pagamento caso tenha registrado por engano.',
